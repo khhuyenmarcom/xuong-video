@@ -1,0 +1,69 @@
+# Đóng gói app Xưởng Video cho Windows và Mac.
+# Chạy khi đẩy một tag dạng v1.0.0, hoặc bấm "Run workflow" trong tab Actions.
+name: Dong goi app
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win --x64
+            ffarch: x64
+          - os: macos-latest
+            target: --mac --arm64
+            ffarch: arm64
+          - os: macos-latest
+            target: --mac --x64
+            ffarch: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tai FFmpeg dung kien truc may
+        run: node node_modules/ffmpeg-static/install.js
+        env:
+          npm_config_arch: ${{ matrix.ffarch }}
+      - name: Dong goi
+        run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XuongVideo-${{ runner.os }}-${{ matrix.ffarch }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Xưởng Video ${{ github.ref_name }}
+          files: out/*
+          body: |
+            **Windows:** tải `XuongVideo-Setup-…exe`.
+            **Mac chip Apple (M1, M2, M3, M4…):** tải file `…mac-arm64.dmg`.
+            **Mac chip Intel:** tải file `…mac-x64.dmg`.
+            Lần đầu mở, Windows hoặc Mac sẽ cảnh báo vì app chưa có chứng chỉ ký số; xem hướng dẫn trong README.

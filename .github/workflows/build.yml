@@ -1,10 +1,11 @@
 # Đóng gói app Xưởng Video cho Windows và Mac.
-# Chạy khi đẩy một tag dạng v1.0.0, hoặc bấm "Run workflow" trong tab Actions.
+# Chạy khi đẩy lên nhánh `release` (đăng bản phát hành theo version trong package.json),
+# hoặc bấm "Run workflow" trong tab Actions (chỉ đóng gói, không đăng).
 name: Dong goi app
 
 on:
   push:
-    tags: ['v*']
+    branches: [release]
   workflow_dispatch:
 
 permissions:
@@ -51,16 +52,22 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.ref == 'refs/heads/release'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Doc so phien ban
+        id: ver
+        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          name: Xưởng Video ${{ github.ref_name }}
+          tag_name: v${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: Xưởng Video ${{ steps.ver.outputs.v }}
           files: out/*
           body: |
             **Windows:** tải `XuongVideo-Setup-…exe`.

@@ -43,4 +43,4 @@ npm start          # chạy app
 npm run dist       # đóng gói cho máy đang dùng
 ```
 
-Đẩy một tag dạng `v1.0.1` lên GitHub thì GitHub Actions sẽ tự đóng gói bản Windows và Mac, rồi đăng vào Releases.
+Tăng `version` trong `package.json`, rồi đẩy lên nhánh `release` (`git push origin main:release`). GitHub Actions sẽ tự đóng gói bản Windows và Mac, rồi đăng vào Releases với tag `v<version>`.

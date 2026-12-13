@@ -9,6 +9,10 @@ const { Readable } = require('stream');
 const { pathToFileURL } = require('url');
 const { buildArgs, probeAudio, runFfmpeg } = require('./render');
 
+// Tên tệp bên trong app không dấu (macOS cần vậy); giữ thư mục dữ liệu cũ có dấu.
+app.setName('Xưởng Video');
+app.setPath('userData', path.join(app.getPath('appData'), 'Xưởng Video'));
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'xv', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }
 ]);

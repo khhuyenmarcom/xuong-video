@@ -1,7 +1,7 @@
 {
   "name": "xuong-video",
-  "productName": "Xưởng Video",
-  "version": "1.1.0",
+  "productName": "XuongVideo",
+  "version": "1.1.1",
   "description": "Trình dựng video cho đội làm nội dung",
   "main": "desktop/main.js",
   "private": true,
@@ -19,7 +19,7 @@
   "author": "Xưởng Video",
   "build": {
     "appId": "vn.xuongvideo.app",
-    "productName": "Xưởng Video",
+    "productName": "XuongVideo",
     "executableName": "XuongVideo",
     "files": [
       "index.html",
@@ -58,7 +58,8 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Xưởng Video"
+      "shortcutName": "Xưởng Video",
+      "uninstallDisplayName": "Xưởng Video"
     },
     "mac": {
       "target": [
@@ -70,10 +71,13 @@
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "notarize": false,
-      "artifactName": "XuongVideo-${version}-mac-${arch}.${ext}"
+      "artifactName": "XuongVideo-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "CFBundleDisplayName": "Xưởng Video"
+      }
     },
     "dmg": {
-      "title": "Xưởng Video ${version}"
+      "title": "XuongVideo ${version}"
     },
     "linux": {
       "target": [

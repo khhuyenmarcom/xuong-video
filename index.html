@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xưởng Video</title>
-<meta name="claude:search" content="Trình chỉnh sửa video chạy trên trình duyệt dành cho đội làm nội dung. Người dùng thả video, ảnh, nhạc vào, cắt ghép trên timeline nhiều lớp, chèn chữ, chỉnh màu và xuất ra file video cho TikTok, Reels hoặc YouTube. Giao diện tối kiểu phần mềm dựng phim với khung xem trước ở giữa và timeline ở dưới. Còn gọi là video editor, công cụ dựng video online.">
+<meta name="claude:search" content="Trình chỉnh sửa video chạy trên trình duyệt dành cho đội làm nội dung. Người dùng thả video, ảnh, nhạc vào, cắt ghép trên timeline nhiều lớp, chèn chữ, tạo phụ đề tự động từ giọng nói, chỉnh màu và xuất ra file video cho TikTok, Reels hoặc YouTube. Giao diện tối kiểu phần mềm dựng phim với khung xem trước ở giữa và timeline ở dưới. Còn gọi là video editor, công cụ dựng video online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +91,11 @@ textarea{width:100%;background:var(--pan2);border:1px solid var(--line);border-r
 .prog i{display:block;height:100%;width:0;background:var(--acc)}
 .box video{width:100%;max-height:45vh;background:#000;border-radius:8px;margin:10px 0}
 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.hot{border-color:var(--acc);color:#ffb3c0}
+.box h4{margin:16px 0 6px}
+.box select{width:100%;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;font-size:16px}
+#subRun{display:none}#subOv.busy #subRun{display:block}#subOv.busy #subForm{display:none}
+.wide{width:100%;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:280px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:8px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw}
 #toast.show{opacity:1}
 @media(max-width:1000px){main{grid-template-columns:210px minmax(0,1fr) 250px}}
@@ -129,6 +134,7 @@ textarea{width:100%;background:var(--pan2);border:1px solid var(--line);border-r
   <button id="play" title="Phát / dừng (Space)">▶</button>
   <span id="time">00:00.0 / 00:00.0</span>
   <button id="addText">+ Chữ</button>
+  <button id="subBtn" class="hot">Phụ đề tự động</button>
   <button id="split" title="Cắt tại đầu phát (S)">Cắt</button>
   <button id="dup" title="Nhân bản (Ctrl+D)">Nhân bản</button>
   <button id="del" class="danger" title="Xóa (Delete)">Xóa</button>
@@ -143,6 +149,28 @@ textarea{width:100%;background:var(--pan2);border:1px solid var(--line);border-r
 <div id="pool"></div>
 <div class="ov" id="exOv"><div class="box"><h2>Đang xuất video…</h2><p class="mut">Video được ghi theo thời gian thực: video dài 30 giây sẽ mất khoảng 30 giây. Giữ tab này mở và đừng chuyển sang tab khác.</p><div class="prog"><i id="exBar"></i></div><p class="mut" id="exTxt">0%</p><div class="row"><button id="exCancel">Hủy</button></div></div></div>
 <div class="ov" id="resOv"><div class="box"><h2>Video đã xong</h2><p class="mut" id="resInfo"></p><video id="resVid" controls playsinline></video><p class="mut" id="resNote"></p><div class="row"><button id="resClose">Đóng</button><button id="resSave" class="pri">Tải video về</button></div></div></div>
+<div class="ov" id="subOv"><div class="box">
+ <h2>Phụ đề tự động</h2>
+ <div id="subForm">
+  <p class="mut">Máy tự nghe tiếng trong video và tạo phụ đề lên timeline. Mọi thứ chạy trong trình duyệt của bạn, âm thanh không gửi đi đâu.</p>
+  <h4>Phạm vi</h4><div class="seg" id="subScope"></div>
+  <h4>Ngôn ngữ nói trong video</h4>
+  <select id="subLang"><option value="vietnamese">Tiếng Việt</option><option value="english">Tiếng Anh</option><option value="">Tự nhận diện</option></select>
+  <h4>Độ chính xác</h4>
+  <div class="seg" id="subModel"><button data-m="Xenova/whisper-small" class="on">Chính xác<small>Tải 250 MB lần đầu</small></button><button data-m="Xenova/whisper-base">Nhanh<small>Tải 80 MB, kém hơn với tiếng Việt</small></button></div>
+  <h4>Kiểu chữ</h4><div class="seg" id="subSty"></div>
+  <label class="lb" for="subWords">Số chữ tối đa mỗi dòng <output id="subWordsO">7</output></label><input type="range" id="subWords" min="3" max="14" value="7">
+  <label class="chk"><input type="checkbox" id="subClear" checked> Xóa phụ đề tự động đã tạo trước đó</label>
+  <p class="mut">Mô hình chỉ tải một lần, những lần sau dùng lại ngay. Video càng dài càng lâu, khoảng 1 phút video mất 1–2 phút xử lý.</p>
+  <div class="row"><button id="subCancel">Đóng</button><button id="subGo" class="pri">Tạo phụ đề</button></div>
+ </div>
+ <div id="subRun">
+  <p class="mut" id="subStep">Đang chuẩn bị…</p>
+  <div class="prog"><i id="subBar"></i></div>
+  <p class="mut" id="subTxt"></p>
+  <div class="row"><button id="subStop">Dừng</button></div>
+ </div>
+</div></div>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -192,7 +220,7 @@ function kindOf(f){const t=f.type||'',n=(f.name||'').toLowerCase();
  if(t.startsWith('audio')||/\.(mp3|wav|m4a|aac|ogg)$/.test(n))return'audio';return null}
 function thumbOf(el,w,h){const c=document.createElement('canvas');c.height=90;c.width=Math.round(90*(w||16)/(h||9))||160;c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
 function addMedia(blob,name,kind){return new Promise(res=>{
- const m={id:'m'+(uid++),name,kind,url:URL.createObjectURL(blob),dur:3,thumb:''};
+ const m={id:'m'+(uid++),name,kind,blob,url:URL.createObjectURL(blob),dur:3,thumb:''};
  const done=()=>{S.media.push(m);renderLib();res(m)};
  if(kind==='image'){const im=new Image();im.onload=()=>{m.el=im;m.w=im.naturalWidth;m.h=im.naturalHeight;m.thumb=m.url;done()};im.onerror=()=>res(null);im.src=m.url;return}
  const el=document.createElement(kind);el.preload='auto';el.playsInline=true;el.src=m.url;m.el=el;$('#pool').append(el);
@@ -339,14 +367,16 @@ function renderProps(){
  const c=byId(S.sel);
  if(!c){props.innerHTML=`<h3>Dự án</h3><p class="mut">Chọn một đoạn trên timeline để chỉnh sửa.</p>
   <h4>Khung hình</h4><div class="seg">${Object.keys(SIZES).map(a=>`<button data-asp="${a}" class="${a===S.aspect?'on':''}">${a}<small>${ASPN[a]}</small></button>`).join('')}</div>
-  <h4>Phím tắt</h4><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>T</kbd>Thêm chữ</li></ul>
+  <h4>Phím tắt</h4><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>T</kbd>Thêm chữ</li><li><kbd>P</kbd>Phụ đề tự động</li></ul>
+  ${S.clips.some(c=>c.sub)?`<h4>Phụ đề</h4><button class="wide" data-act="exportSrt">Tải file phụ đề .srt</button><button class="wide danger" data-act="subClearAll">Xóa toàn bộ phụ đề</button>`:''}
   <h4>Lưu ý</h4><p class="mut">File của bạn chỉ nằm trong trình duyệt này, không tải lên đâu cả. Tải lại trang sẽ mất dự án, nên hãy xuất video trước khi đóng.</p>`;return}
  let h=`<h3>${TITLE[c.kind]}</h3><p class="mut">Bắt đầu ${fmt(c.start)} · dài ${fmt(c.len)}</p>`;
  if(c.kind==='text'){
   h+=`<label class="lb" for="p-text">Nội dung</label><textarea id="p-text" data-k="text" rows="3">${esc(c.text)}</textarea>
   <h4>Kiểu chữ</h4><div class="seg">${TSTY.map(([k,n])=>`<button data-sty="${k}" class="${c.style===k?'on':''}">${n}</button>`).join('')}</div>
   ${rng('Cỡ chữ','size',3,16,.5,c.size)}<label class="lb" for="p-color">Màu chữ</label><input type="color" id="p-color" data-k="color" value="${esc(c.color)}">
-  ${rng('Vị trí ngang','x',0,1,.01,c.x,'pct')}${rng('Vị trí dọc','y',0,1,.01,c.y,'pct')}<p class="mut">Mẹo: kéo chữ trực tiếp trên khung xem trước.</p>`}
+  ${rng('Vị trí ngang','x',0,1,.01,c.x,'pct')}${rng('Vị trí dọc','y',0,1,.01,c.y,'pct')}<p class="mut">Mẹo: kéo chữ trực tiếp trên khung xem trước.</p>`;
+  if(c.sub)h+=`<h4>Phụ đề tự động</h4><button class="wide" data-act="subApplyAll">Áp dụng kiểu này cho mọi phụ đề</button><button class="wide" data-act="exportSrt">Tải file phụ đề .srt</button><button class="wide danger" data-act="subClearAll">Xóa toàn bộ phụ đề</button>`}
  if(c.kind==='video'||c.kind==='image'){
   h+=`<h4>Cách đặt vào khung</h4><div class="seg"><button data-fit="contain" class="${c.fit!=='cover'?'on':''}">Vừa khung, nền mờ</button><button data-fit="cover" class="${c.fit==='cover'?'on':''}">Lấp đầy</button></div>
   <h4>Bộ lọc màu</h4><div class="seg">${Object.entries(PRE).map(([k,[n]])=>`<button data-pre="${k}" class="${c.fx.p===k?'on':''}">${n}</button>`).join('')}</div>
@@ -370,7 +400,7 @@ props.addEventListener('focusout',()=>{editing=false});
 props.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const c=byId(S.sel),d=b.dataset;
  if(d.asp){if(d.asp===S.aspect)return;push();S.aspect=d.asp;applyAspect();renderProps();return}
- if(d.act){({split,dup,del})[d.act]();return}
+ if(d.act){({split,dup,del,subApplyAll,exportSrt,subClearAll})[d.act]();return}
  if(!c)return;push();
  if(d.sty)c.style=d.sty;else if(d.fit)c.fit=d.fit;else if(d.pre)c.fx.p=d.pre;
  renderProps();
@@ -439,6 +469,91 @@ $('#resSave').addEventListener('click',()=>{if(resBlob){const d=new Date(),p=n=>
 $('#resClose').addEventListener('click',()=>{$('#resOv').classList.remove('show');$('#resVid').pause()});
 $('#shot').addEventListener('click',()=>{const s=S.sel;S.sel=null;draw();cv.toBlob(b=>{S.sel=s;if(b)saveFile('khung-hinh-'+fmt(S.t).replace(/[:.]/g,'-')+'.png',b)},'image/png')});
 
+/* ---------- auto subtitles ---------- */
+const TJS='https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+const WORKER=`import{pipeline,env}from'${TJS}';env.allowLocalModels=false;let asr=null,cur='';
+self.onmessage=async e=>{const d=e.data;try{
+ if(!asr||cur!==d.model){asr=null;asr=await pipeline('automatic-speech-recognition',d.model,{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress')self.postMessage({type:'load',file:p.file,loaded:p.loaded,total:p.total})}});cur=d.model}
+ self.postMessage({type:'ready'});
+ const out=await asr(d.audio,{return_timestamps:true,chunk_length_s:30,stride_length_s:5,language:d.lang||null,task:'transcribe'});
+ self.postMessage({type:'done',out});
+}catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}};`;
+let SW=null,subJob=null;const pcmCache=new Map();
+const subOpt={scope:'all',model:'Xenova/whisper-small',style:'hl'};
+function subTargets(){const c=byId(S.sel);if(subOpt.scope==='sel'&&c&&(c.kind==='video'||c.kind==='audio'))return[c];
+ return S.clips.filter(c=>c.kind==='video'||c.kind==='audio').sort((a,b)=>a.start-b.start)}
+function openSub(){
+ if(!S.clips.some(c=>c.kind==='video'||c.kind==='audio'))return toast('Thêm video hoặc file âm thanh có tiếng nói trước đã');
+ const c=byId(S.sel),hasSel=c&&(c.kind==='video'||c.kind==='audio');if(!hasSel)subOpt.scope='all';
+ $('#subScope').innerHTML=`<button data-s="all" class="${subOpt.scope==='all'?'on':''}">Toàn bộ video và âm thanh</button>`+(hasSel?`<button data-s="sel" class="${subOpt.scope==='sel'?'on':''}">Chỉ đoạn đang chọn</button>`:'');
+ $('#subSty').innerHTML=TSTY.map(([k,n])=>`<button data-st="${k}" class="${subOpt.style===k?'on':''}">${n}</button>`).join('');
+ $('#subOv').classList.remove('busy');$('#subOv').classList.add('show');
+}
+function segBtn(box,attr,key){box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;subOpt[key]=b.dataset[attr];box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))})}
+segBtn($('#subScope'),'s','scope');segBtn($('#subModel'),'m','model');segBtn($('#subSty'),'st','style');
+$('#subWords').addEventListener('input',e=>$('#subWordsO').textContent=e.target.value);
+$('#subCancel').addEventListener('click',()=>$('#subOv').classList.remove('show'));
+$('#subStop').addEventListener('click',()=>{if(SW){SW.terminate();SW=null}if(subJob)subJob.stopped=true;$('#subOv').classList.remove('show');toast('Đã dừng tạo phụ đề')});
+async function pcm16k(m){
+ if(pcmCache.has(m.id))return pcmCache.get(m.id);
+ const ab=await m.blob.arrayBuffer();const oc=new OfflineAudioContext(1,1,16000);const buf=await oc.decodeAudioData(ab);
+ const n=buf.length,out=new Float32Array(n);for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<n;i++)out[i]+=d[i]/buf.numberOfChannels}
+ pcmCache.set(m.id,out);return out;
+}
+function runWorker(audio,model,lang,onLoad,onReady){return new Promise((res,rej)=>{
+ if(!SW){try{SW=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'})}catch(e){return rej(new Error('worker'))}}
+ SW.onerror=e=>{rej(new Error(e.message||'worker'))};
+ SW.onmessage=e=>{const d=e.data;if(d.type==='load')onLoad(d);else if(d.type==='ready')onReady();else if(d.type==='done')res(d.out);else if(d.type==='error')rej(new Error(d.msg))};
+ SW.postMessage({audio,model,lang},[audio.buffer]);
+})}
+function toLines(chunks,maxW,s0,s1){
+ const out=[];
+ for(const ch of chunks){let[a,b]=ch.timestamp||[0,null];const txt=(ch.text||'').trim();
+  if(!txt||/^[\[(♪*].*[\])♪*]$/.test(txt))continue;
+  if(a==null)continue;if(b==null||b<=a)b=Math.min(a+Math.max(1.5,txt.length*.07),s1-s0);
+  const words=txt.split(/\s+/),groups=[];for(let i=0;i<words.length;i+=maxW)groups.push(words.slice(i,i+maxW).join(' '));
+  const tot=groups.reduce((x,g)=>x+g.length,0)||1;let t=a;
+  for(const g of groups){const d=(b-a)*g.length/tot;out.push({s:t,e:t+d,text:g});t+=d}}
+ return out;
+}
+$('#subGo').addEventListener('click',async()=>{
+ const targets=subTargets();if(!targets.length)return;
+ const lang=$('#subLang').value,maxW=+$('#subWords').value,job=subJob={stopped:false};
+ $('#subOv').classList.add('busy');const step=$('#subStep'),bar=$('#subBar'),txt=$('#subTxt');
+ const files=new Map();let made=[],failed=0;
+ for(let i=0;i<targets.length;i++){
+  if(job.stopped)return;const c=targets[i],m=med(c.mid);if(!m)continue;
+  const lab=targets.length>1?` (đoạn ${i+1}/${targets.length})`:'';
+  step.textContent='Đang tách âm thanh'+lab+'…';bar.style.width='0';txt.textContent='';
+  let audio;try{const all=await pcm16k(m);audio=all.slice(Math.floor(c.in*16000),Math.floor((c.in+c.len)*16000))}catch(e){failed++;continue}
+  if(audio.length<1600){failed++;continue}
+  const t0=performance.now();let tick=null;
+  try{
+   const out=await runWorker(audio,subOpt.model,lang,
+    d=>{files.set(d.file,d);let l=0,t=0;files.forEach(f=>{l+=f.loaded||0;t+=f.total||0});step.textContent='Đang tải mô hình nhận diện giọng nói (chỉ lần đầu)…';bar.style.width=(t?l/t*100:0)+'%';txt.textContent=(l/1048576).toFixed(0)+' / '+(t/1048576).toFixed(0)+' MB'},
+    ()=>{step.textContent='Đang nghe và ghi lại lời nói'+lab+'…';const dur=audio.length/16000;bar.style.width='0';
+     tick=setInterval(()=>{const el=(performance.now()-t0)/1000;bar.style.width=Math.min(95,el/(dur*1.2+5)*100)+'%';txt.textContent='Đã chạy '+Math.round(el)+' giây · đoạn dài '+Math.round(dur)+' giây'},500)});
+   clearInterval(tick);if(job.stopped)return;
+   for(const l of toLines(out.chunks||[],maxW,0,c.len)){const s=c.start+l.s,e=Math.min(c.start+c.len,c.start+l.e);if(e-s>.1)made.push({s,e,text:l.text})}
+  }catch(e){clearInterval(tick);if(job.stopped)return;
+   $('#subOv').classList.remove('show');
+   const msg=String(e.message||e);
+   return toast(/fetch|network|load|import|worker|Failed/i.test(msg)?'Không tải được mô hình. Hãy mở trang qua địa chỉ GitHub Pages bằng Chrome và kiểm tra mạng.':'Lỗi khi nhận diện: '+msg.slice(0,120))}
+ }
+ $('#subOv').classList.remove('show');
+ if(!made.length)return toast(failed?'Không tìm thấy tiếng trong video đã chọn':'Không nghe thấy lời nói nào');
+ push();
+ if($('#subClear').checked)S.clips=S.clips.filter(c=>!c.sub);
+ for(const l of made)S.clips.push({id:nid(),kind:'text',track:'t',sub:true,start:+l.s.toFixed(2),in:0,len:+(l.e-l.s).toFixed(2),text:l.text,size:6,color:subOpt.style==='hl'?'#ffffff':'#ffffff',style:subOpt.style,x:.5,y:.8,fade:false});
+ S.sel=null;renderAll();toast('Đã tạo '+made.length+' dòng phụ đề. Bấm vào từng dòng để sửa chữ sai.');
+});
+function srtTime(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t%1)*1000);const p=(n,k=2)=>String(n).padStart(k,'0');return`${p(h)}:${p(m)}:${p(s)},${p(ms,3)}`}
+function exportSrt(){const subs=S.clips.filter(c=>c.sub).sort((a,b)=>a.start-b.start);if(!subs.length)return toast('Chưa có phụ đề tự động');
+ saveFile('phu-de.srt',subs.map((c,i)=>`${i+1}\n${srtTime(c.start)} --> ${srtTime(c.start+c.len)}\n${c.text}\n`).join('\n'))}
+function subApplyAll(){const c=byId(S.sel);if(!c)return;push();for(const o of S.clips)if(o.sub&&o!==c){o.style=c.style;o.size=c.size;o.color=c.color;o.x=c.x;o.y=c.y;o.fade=c.fade}toast('Đã áp dụng cho mọi phụ đề')}
+function subClearAll(){if(!S.clips.some(c=>c.sub))return;push();S.clips=S.clips.filter(c=>!c.sub);S.sel=null;renderAll();toast('Đã xóa toàn bộ phụ đề tự động')}
+$('#subBtn').addEventListener('click',openSub);
+
 /* ---------- wiring ---------- */
 function renderAll(){renderTL();renderProps()}
 $('#play').addEventListener('click',toggle);
@@ -450,14 +565,14 @@ $('#undo').addEventListener('click',doUndo);
 $('#redo').addEventListener('click',doRedo);
 $('#export').addEventListener('click',startExport);
 addEventListener('keydown',e=>{
- if(EX||e.target.closest('input,textarea,select'))return;
+ if(EX||document.querySelector('.ov.show')||e.target.closest('input,textarea,select'))return;
  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
  if(mod&&k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
  if(mod&&k==='y'){e.preventDefault();doRedo();return}
  if(mod&&k==='d'){e.preventDefault();dup();return}
  if(mod)return;
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle()}
- else if(k==='s')split();else if(k==='t'){e.preventDefault();addText()}
+ else if(k==='s')split();else if(k==='p')openSub();else if(k==='t'){e.preventDefault();addText()}
  else if(e.key==='Delete'||e.key==='Backspace')del();
  else if(e.key==='ArrowLeft'){e.preventDefault();pause();S.t=Math.max(0,S.t-1/30)}
  else if(e.key==='ArrowRight'){e.preventDefault();pause();S.t=Math.min(total(),S.t+1/30)}

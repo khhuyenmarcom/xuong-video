@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('xv', {
   pickMedia: () => ipcRenderer.invoke('pick-media'),
   saveFile: (name, data) => ipcRenderer.invoke('save-file', name, data),
   reveal: p => ipcRenderer.invoke('reveal', p),
+  saveFrame: (name, data) => ipcRenderer.invoke('save-frame', name, data),
   projSave: (json, mode) => ipcRenderer.invoke('proj-save', json, mode),
   projOpen: p => ipcRenderer.invoke('proj-open', p),
   projLast: () => ipcRenderer.invoke('proj-last'),

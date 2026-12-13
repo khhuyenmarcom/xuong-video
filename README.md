@@ -26,6 +26,14 @@ Trình dựng video cho đội làm nội dung: cắt ghép trên timeline, chè
 
 Cảnh báo này xuất hiện vì app chưa mua chứng chỉ ký số của Apple và Microsoft. App chỉ dùng nội bộ, không ảnh hưởng an toàn.
 
+## Tính năng chính
+
+- Timeline 4 lớp: **Chữ, Lớp phủ, Video chính, Âm thanh**. Mỗi lớp có nút ẩn/hiện (hoặc tắt tiếng) và khóa.
+- **Lớp phủ:** chèn logo, ảnh hoặc video đè lên video chính. Kéo để di chuyển, kéo ô vuông góc để đổi cỡ, chỉnh độ hiện rõ, có nút đặt nhanh vào 4 góc.
+- **Cắt (S), Xóa trước (Q), Xóa sau (W):** xóa trước/sau tự kéo các đoạn phía sau lại cho liền.
+- **Đóng băng khung hình (F):** chèn ảnh tĩnh 2 giây từ khung hình đang xem.
+- Chữ 4 kiểu, phụ đề tự động, bộ lọc màu, khung 9:16 / 16:9 / 1:1 / 4:5.
+
 ## Bản cài có gì hơn bản web
 
 - **Xuất video nhanh bằng FFmpeg**, luôn ra MP4 (H.264), không phải chờ bằng độ dài video.

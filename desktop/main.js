@@ -143,6 +143,17 @@ ipcMain.handle('save-file', async (e, name, data) => {
   await fsp.writeFile(r.filePath, typeof data === 'string' ? data : Buffer.from(data));
   return r.filePath;
 });
+ipcMain.handle('save-frame', async (e, name, data) => {
+  const dir = path.join(current ? path.dirname(current) : projDir(), 'Khung hình');
+  await fsp.mkdir(dir, { recursive: true });
+  const safe = String(name).replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) || 'khung-hinh.png';
+  const ext = path.extname(safe) || '.png', base = path.join(dir, path.basename(safe, ext));
+  let f = base + ext, i = 2;
+  while (fs.existsSync(f)) f = `${base} (${i++})${ext}`;
+  await fsp.writeFile(f, Buffer.from(data));
+  allowed.add(f);
+  return f;
+});
 ipcMain.handle('reveal', (e, p) => { if (p) shell.showItemInFolder(p); });
 
 ipcMain.handle('proj-save', async (e, json, mode) => {

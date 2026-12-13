@@ -45,6 +45,7 @@ function audioChain(label, a) {
  * spec: { W, H, T, fps,
  *   segments: [{kind:'gap'|'video'|'image', at, d, path, ss, fit, fx, fin, fout, vol}],
  *   audios:   [{path, ss, d, at, vol, fin, fout}],
+ *   overlays: [{kind:'video'|'image', path, ss, d, at, x, y, scale, opacity, fx, fin, fout}],
  *   texts:    [{at, d, fin, fout}] }   // texts[i] ứng với pngPaths[i]
  */
 function buildArgs(spec, pngPaths, audioMap, out, filterFile) {
@@ -86,6 +87,20 @@ function buildArgs(spec, pngPaths, audioMap, out, filterFile) {
   fl.push(`${vlab.join('')}concat=n=${vlab.length}:v=1:a=0[v0]`);
 
   let last = 'v0';
+  (spec.overlays || []).forEach((o, i) => {
+    const k = o.kind === 'image'
+      ? addInput(['-loop', '1', '-framerate', String(fps), '-t', n3(o.d), '-i', o.path])
+      : addInput(['-ss', n3(o.ss), '-t', n3(o.d), '-i', o.path]);
+    const w = even(o.scale * W);
+    const f = [`[${k}:v]setpts=PTS-STARTPTS`, `fps=${fps}`, 'format=rgba', ...colorChain(o.fx), `scale=${w}:-2`, 'format=rgba'];
+    if ((o.opacity ?? 1) < 0.999) f.push(`colorchannelmixer=aa=${n3(Math.max(0, o.opacity))}`);
+    if (o.fin) f.push(`fade=t=in:st=0:d=${n3(o.fin)}:alpha=1`);
+    if (o.fout) f.push(`fade=t=out:st=${n3(Math.max(0, o.d - o.fout))}:d=${n3(o.fout)}:alpha=1`);
+    f.push(`setpts=PTS+${n3(o.at)}/TB`);
+    fl.push(f.join(',') + `[p${i}]`);
+    fl.push(`[${last}][p${i}]overlay=x='${n3(o.x * W)}-w/2':y='${n3(o.y * H)}-h/2':eof_action=pass:enable='between(t,${n3(o.at)},${n3(o.at + o.d)})'[q${i}]`);
+    last = `q${i}`;
+  });
   pngPaths.forEach((p, i) => {
     const t = spec.texts[i];
     const k = addInput(['-loop', '1', '-framerate', String(fps), '-t', n3(t.d), '-i', p]);

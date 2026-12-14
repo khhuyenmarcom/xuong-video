@@ -160,6 +160,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .k-gfx{background:#b5487a}
 .gfxw{background:none;border:0;padding:0;min-height:0;display:grid;gap:4px;font-size:12px;color:var(--mut);text-align:center;line-height:1.3}.gfxw img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:2px solid transparent}.gfxw:hover img{border-color:var(--sel)}.gfxw:hover{color:var(--ink)}
 .gimg{display:flex;gap:6px;margin-bottom:6px}.gimg .sel{flex:1;min-width:0}.gimg button{flex:none;font-size:12px;padding:5px 8px}
+.bacc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:6px;vertical-align:middle;border:1px solid #fff4}
 .swatch{display:flex;gap:6px;align-items:center}.swatch button{width:28px;height:28px;min-height:0;border-radius:50%;padding:0;border:2px solid transparent}.swatch button.on{border-color:#fff}.swatch input{width:44px;flex:none}
 .txt{width:100%;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px}
 .wide{width:100%;margin-top:8px}
@@ -780,18 +781,20 @@ function removeMedia(m){
  S.media=S.media.filter(x=>x!==m);renderLib();renderAll();
 }
 /* ---------- bộ thương hiệu ---------- */
+const GDEF_ACC='#3a3d45';
 const BR_DEF=()=>[
- {id:'may',name:'Mây',font:'corm',weight:500,italic:true,color:'#f5ead0',filter:'cool',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false},
- {id:'glow',name:'GLOW',font:'bvp',weight:500,italic:false,color:'#ffffff',filter:'none',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false}];
+ {id:'may',name:'Mây',font:'corm',weight:500,italic:true,color:'#f5ead0',acc:'#9b8fe0',gth:'dark',filter:'cool',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false},
+ {id:'glow',name:'GLOW',font:'bvp',weight:500,italic:false,color:'#ffffff',acc:'#c49a6c',gth:'light',filter:'none',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false}];
 let BRANDS;try{BRANDS=JSON.parse(localStorage.getItem('xv-brands'))}catch(e){}
 if(!Array.isArray(BRANDS))BRANDS=BR_DEF();
+for(const b of BRANDS){const d=BR_DEF().find(x=>x.id===b.id);if(!b.acc)b.acc=d?d.acc:GDEF_ACC;if(!b.gth)b.gth=d?d.gth:'light'}
 const logoURL={};let brandEdit=null;
 const saveBrands=()=>{try{localStorage.setItem('xv-brands',JSON.stringify(BRANDS))}catch(e){}};
 const curBrand=()=>BRANDS.find(b=>b.id===S.brand)||null;
 async function loadLogos(){for(const b of BRANDS)if(b.hasLogo&&!logoURL[b.id]){try{const bl=await IDB.get('kv','logo:'+b.id);if(bl)logoURL[b.id]=URL.createObjectURL(bl)}catch(e){}}renderPanes()}
 function brandCard(b){
  const on=S.brand===b.id,ed=brandEdit===b.id,smp=`font-family:'${(FONTS[b.font]||FONTS.bvp)[0]}';font-weight:${b.weight};font-style:${b.italic?'italic':'normal'};color:${b.color}`;
- let h=`<div class="bcard${on?' on':''}"><div class="bhead"><i class="blogo" style="${logoURL[b.id]?`background-image:url(${logoURL[b.id]})`:''}">${logoURL[b.id]?'':'Chưa có logo'}</i><div><b>${esc(b.name)}</b>${on?'<small class="ontag">Đang dùng</small>':''}<span class="bsmp" style="${smp}">Chữ mẫu Aa</span></div></div>`;
+ let h=`<div class="bcard${on?' on':''}"><div class="bhead"><i class="blogo" style="${logoURL[b.id]?`background-image:url(${logoURL[b.id]})`:''}">${logoURL[b.id]?'':'Chưa có logo'}</i><div><b>${esc(b.name)}</b>${on?'<small class="ontag">Đang dùng</small>':''}<span class="bsmp" style="${smp}">Chữ mẫu Aa <i class="bacc" style="background:${b.acc||GDEF_ACC}" title="Màu đồ họa"></i></span></div></div>`;
  if(!ed)return h+`<div class="row" style="margin-top:8px"><button data-be="${b.id}">Sửa</button><button class="pri" data-ba="${b.id}">Áp dụng</button></div></div>`;
  const seg=(key,list,val)=>`<div class="seg">${list.map(([k,n])=>`<button data-bk="${key}" data-bv="${k}" class="${String(val)===String(k)?'on':''}">${n}</button>`).join('')}</div>`;
  return h+`<label class="lb" for="bn">Tên</label><input class="sel" id="bn" data-bin="name" value="${esc(b.name)}">
@@ -803,6 +806,8 @@ function brandCard(b){
   <div style="margin-top:6px">${seg('weight',WEIGHTS,b.weight)}</div>
   <label class="chk"><input type="checkbox" data-bin="italic" ${b.italic?'checked':''}> Chữ nghiêng</label>
   <label class="lb">Màu chữ</label><input type="color" data-bin="color" value="${b.color}">
+  <h4>Màu đồ họa</h4><p class="mut">Màu nhấn cho thẻ đồ họa: chữ tô đậm, số, nút, huy hiệu.</p><input type="color" data-bin="acc" value="${b.acc||GDEF_ACC}">
+  <div style="margin-top:6px">${seg('gth',[['light','Thẻ nền sáng'],['dark','Thẻ nền tối']],b.gth||'light')}</div>
   <h4>Kiểu phụ đề</h4>${seg('subStyle',TSTY,b.subStyle)}
   <h4>Bộ lọc màu cho video</h4>${seg('filter',Object.entries(PRE).map(([k,[n]])=>[k,n]),b.filter)}
   <div class="row"><button class="danger" data-bdel="${b.id}">Xóa</button><button class="pri" data-bdone="1">Xong</button></div></div>`;
@@ -818,13 +823,13 @@ $('#brandList').addEventListener('click',async e=>{const b=e.target.closest('but
 $('#brandList').addEventListener('input',e=>{const k=e.target.dataset.bin,br=BRANDS.find(x=>x.id===brandEdit);if(!k||!br)return;const t=e.target;
  br[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;
  if(t.type==='range'){const o=t.previousElementSibling.querySelector('output');if(o)o.textContent=Math.round(br[k]*100)+'%'}
- saveBrands();if(t.type!=='text'&&t.type!=='range'&&t.type!=='color')renderBrands();else{const sm=t.closest('.bcard').querySelector('.bsmp');if(sm&&k==='color')sm.style.color=t.value;if(k==='name')t.closest('.bcard').querySelector('.bhead b').textContent=t.value}});
+ saveBrands();if(t.type!=='text'&&t.type!=='range'&&t.type!=='color')renderBrands();else{const sm=t.closest('.bcard').querySelector('.bsmp');if(sm&&k==='color')sm.style.color=t.value;if(sm&&k==='acc'){const i=sm.querySelector('.bacc');if(i)i.style.background=t.value}if(k==='name')t.closest('.bcard').querySelector('.bhead b').textContent=t.value}});
 $('#brandLogo').addEventListener('change',async e=>{const f=e.target.files[0],id=e.target.dataset.id;e.target.value='';const br=BRANDS.find(x=>x.id===id);if(!f||!br)return;
  if(kindOf(f)!=='image')return toast('Logo cần là file ảnh (PNG, JPG)');
  try{await IDB.put('kv','logo:'+id,f)}catch(err){return toast('Không lưu được logo trong trình duyệt')}
  if(logoURL[id])URL.revokeObjectURL(logoURL[id]);logoURL[id]=URL.createObjectURL(f);br.hasLogo=true;saveBrands();
  for(const m of S.media)if(m.brandLogo===id)m.brandLogo=null;renderBrands();toast('Đã lưu logo cho '+br.name)});
-$('#brandAdd').addEventListener('click',()=>{const id='b'+Date.now().toString(36);BRANDS.push({id,name:'Thương hiệu mới',font:'bvp',weight:500,italic:false,color:'#ffffff',filter:'none',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false});brandEdit=id;saveBrands();renderBrands()});
+$('#brandAdd').addEventListener('click',()=>{const id='b'+Date.now().toString(36);BRANDS.push({id,name:'Thương hiệu mới',font:'bvp',weight:500,italic:false,color:'#ffffff',acc:GDEF_ACC,gth:'light',filter:'none',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false});brandEdit=id;saveBrands();renderBrands()});
 async function applyBrand(b){
  if(!S.clips.length)return toast('Thêm video vào timeline trước, rồi áp thương hiệu');
  push();S.brand=b.id;let msg=[];
@@ -836,7 +841,7 @@ async function applyBrand(b){
    S.clips.push(c);ovPos(b.logoPos,c,true);msg.push('logo')}}
  else if(!b.hasLogo)msg.push('(chưa có logo, bấm Sửa để tải lên)');
  let nv=0;for(const c of S.clips)if(c.track==='v'&&c.fx&&!locked(c)){c.fx.p=b.filter;nv++}if(nv)msg.unshift('bộ lọc màu');
- let nt=0;for(const c of S.clips)if(c.kind==='gfx'&&!locked(c))c.font=b.font;for(const c of S.clips)if(c.kind==='text'&&!locked(c)){c.font=b.font;c.italic=!!b.italic;if(c.sub){c.style=b.subStyle;c.color=b.color;c.weight=b.weight}nt++}if(nt)msg.unshift('phông chữ');
+ let nt=0;let ng=0;for(const c of S.clips)if(c.kind==='gfx'&&!locked(c)){c.font=b.font;c.acc=b.acc||GDEF_ACC;c.th=b.gth||'light';ng++}if(ng)msg.push('màu đồ họa');for(const c of S.clips)if(c.kind==='text'&&!locked(c)){c.font=b.font;c.italic=!!b.italic;if(c.sub){c.style=b.subStyle;c.color=b.color;c.weight=b.weight}nt++}if(nt)msg.unshift('phông chữ');
  renderAll();toast('Đã áp '+b.name+': '+msg.join(', '));
 }
 /* ---------- các ngăn công cụ bên trái ---------- */
@@ -1303,19 +1308,20 @@ function drawPip(p,v){const W=cv.width,H=cv.height,tl=S.t-p.start,k=!S.playing&&
  ctx.save();ctx.shadowColor='rgba(0,0,0,'+(.25*k)+')';ctx.shadowBlur=4*u;ctx.shadowOffsetY=u;ctx.fillStyle='#000';rrect(ctx,x,y,w,h,r);ctx.restore();
  ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.clip();ctx.filter=filt(v);const s=Math.max(w/sw,h/sh);ctx.drawImage(m.el,x+(w-sw*s)/2,y+(h-sh*s)/2,sw*s,sh*s);ctx.restore()}
 function addGfx(key){const t=G[key];if(!t)return;if(S.tracks.t.lock)return toast('Lớp Chữ đang khóa');push();const bb=curBrand();
- const c={id:nid(),kind:'gfx',track:'t',g:key,start:Math.floor(S.t*100)/100,in:0,len:t.len||4,x:.5,y:t.y??.5,size:1,th:'light',acc:'#e46a5e',font:bb?bb.font:'bvp',per:t.per||.6,f:structuredClone(t.f),img:null,img2:null,imgs:[null,null,null],fade:false};
+ const c={id:nid(),kind:'gfx',track:'t',g:key,start:Math.floor(S.t*100)/100,in:0,len:t.len||4,x:.5,y:t.y??.5,size:1,th:bb&&bb.gth||'light',acc:bb&&bb.acc||GDEF_ACC,font:bb?bb.font:'bvp',per:t.per||.6,f:structuredClone(t.f),img:null,img2:null,imgs:[null,null,null],fade:false};
  S.clips.push(c);S.sel=c.id;renderAll();toast(key==='pip'?'Đã đổi bố cục: video thu nhỏ trong khung. Kéo dài đoạn này trên timeline cho đủ thời gian.':'Đã chèn đồ họa. Sửa chữ, ảnh ở cột bên phải.')}
 const gThumbs={};
-function gThumb(key){if(gThumbs[key])return gThumbs[key];const W=216,H=384,k=document.createElement('canvas');k.width=W;k.height=H;const g=k.getContext('2d');
+function gThumb(key){const bb=curBrand(),acc=bb&&bb.acc||GDEF_ACC,th=bb&&bb.gth||'light',ck=key+acc+th;if(gThumbs[ck])return gThumbs[ck];const W=216,H=384,k=document.createElement('canvas');k.width=W;k.height=H;const g=k.getContext('2d');
  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#cdb8ad');gr.addColorStop(1,'#8f7b72');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(W*.5,H*.36,W*.2,0,7);g.fill();g.beginPath();g.ellipse(W*.5,H*.75,W*.34,H*.2,0,0,7);g.fill();
- const c={g:key,len:99,x:.5,y:G[key].y??.5,size:1,th:'light',acc:'#e46a5e',font:'bvp',per:.6,f:structuredClone(G[key].f),imgs:[]};
+ const c={g:key,len:99,x:.5,y:G[key].y??.5,size:1,th,acc,font:bb?bb.font:'bvp',per:.6,f:structuredClone(G[key].f),imgs:[]};
  if(key==='pip'){const u=gfxU(c,W,H);gBg(g,c,W,H,1);const B=pipBox(c,W,H);g.fillStyle=gr;rrect(g,B.x,B.y,B.w,B.h,3*u);g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.arc(B.x+B.w/2,B.y+B.h*.4,B.w*.18,0,7);g.fill();
   const h=structuredClone(c);h.g='head';h.y=.24;h.f=structuredClone(G.head.f);paintGfx(g,h,W,H,1,99)}
  else paintGfx(g,c,W,H,1,99);
- return gThumbs[key]=k.toDataURL('image/jpeg',.82)}
+ const url=k.toDataURL('image/jpeg',.82),fk=gF(c,800,40);try{if(document.fonts.check(fk))gThumbs[ck]=url;else if(!gWait.has(fk)){gWait.add(fk);document.fonts.load(fk).then(()=>renderPanes()).catch(()=>{})}}catch(e){gThumbs[ck]=url}return url}
+const gWait=new Set();
 function renderGfxPane(){const grps=[...new Set(GORDER.map(k=>G[k].grp))];
- $('#gfxPane').innerHTML=`<h3>Đồ họa</h3><p class="mut">Thẻ chữ hình khối có chuyển động, chèn tại vạch đỏ. Sửa chữ, ảnh, màu ở cột bên phải.</p>`+
+ const bb=curBrand();$('#gfxPane').innerHTML=`<h3>Đồ họa</h3><p class="mut">Thẻ chữ hình khối có chuyển động, chèn tại vạch đỏ. Sửa chữ, ảnh ở cột bên phải.</p><p class="mut">${bb?`Màu theo thương hiệu <b>${esc(bb.name)}</b>.`:'Chưa chọn thương hiệu nên đang dùng màu trung tính. Áp một thương hiệu ở bước 4 để đồ họa đổi theo màu thương hiệu.'}</p>`+
   grps.map(gp=>`<h4>${gp}</h4><div class="grid2">`+GORDER.filter(k=>G[k].grp===gp).map(k=>`<button class="gfxw" data-gfx="${k}" title="Chèn: ${G[k].n}"><img alt="" src="${gThumb(k)}"><span>${G[k].n}</span></button>`).join('')+'</div>').join('')}
 function gfxProps(c){const t=G[c.g];if(!t)return'';const imgs=S.media.filter(m=>m.kind==='image');
  const sel=(k,v)=>`<div class="gimg"><select data-gi="${k}" class="sel"><option value="">${imgs.length?'Chọn ảnh trong thư viện…':'Thư viện chưa có ảnh'}</option>${imgs.map(m=>`<option value="${m.id}" ${v===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select><button data-gup="${k}" title="Tải ảnh từ máy">Tải ảnh</button></div>`;
@@ -1328,8 +1334,9 @@ function gfxProps(c){const t=G[c.g];if(!t)return'';const imgs=S.media.filter(m=>
   else h+=`<label class="lb" for="gf-${k}">${n}</label><input type="text" class="txt" id="gf-${k}" data-gf="${k}" value="${esc(c.f[k]??'')}">`}
  if(t.fs.some(([,,ty])=>!ty||ty==='m'))h+=`<p class="mut">Mẹo: đặt chữ giữa hai dấu sao, ví dụ *NẶNG HƠN*, để in đậm, tô màu nhấn.</p>`;
  h+=`<h4>Màu sắc</h4><div class="seg"><button data-gth="light" class="${c.th!=='dark'?'on':''}">Nền sáng</button><button data-gth="dark" class="${c.th==='dark'?'on':''}">Nền tối</button></div>
- <label class="lb" for="p-acc">Màu nhấn</label><div class="swatch">${['#e46a5e','#d94f7c','#b88a4a','#2f9e8f','#5b6cf0','#16181c'].map(x=>`<button data-acc="${x}" style="background:${x}" class="${c.acc===x?'on':''}" aria-label="Màu ${x}"></button>`).join('')}<input type="color" id="p-acc" data-k="acc" value="${esc(c.acc)}"></div>
+ <label class="lb" for="p-acc">Màu nhấn</label><div class="swatch">${[...new Set([...BRANDS.map(b=>b.acc||GDEF_ACC),GDEF_ACC])].map(x=>{const bn=BRANDS.filter(b=>(b.acc||GDEF_ACC)===x).map(b=>b.name).join(', ')||'Mặc định';return`<button data-acc="${x}" style="background:${x}" class="${c.acc===x?'on':''}" title="${esc(bn)}" aria-label="Màu ${esc(bn)}"></button>`}).join('')}<input type="color" id="p-acc" data-k="acc" value="${esc(c.acc)}"></div>
  <h4>Phông chữ</h4><select id="p-font" data-k="font" class="sel">${Object.entries(FONTS).map(([k,[f,n]])=>`<option value="${k}" ${((c.font||'bvp')===k)?'selected':''}>${n}</option>`).join('')}</select>
+ <p class="mut">Các chấm màu là màu đồ họa của từng thương hiệu. Đổi màu gốc ở bước 4, ngăn Thương hiệu, nút Sửa.</p>
  ${rng(c.g==='pip'?'Cỡ khung video':'Cỡ','size',.5,1.5,.05,c.size||1,'pct')}${c.g==='intro'?'':rng('Vị trí ngang','x',0,1,.01,c.x,'pct')+rng('Vị trí dọc','y',0,1,.01,c.y,'pct')}
  <p class="mut">${c.g==='pip'?'Trong thời gian của đoạn này, video chính thu nhỏ vào khung bo góc trên nền sáng. Chèn thêm Tiêu đề hoặc Các ý chính cùng lúc để lấp phần trên.':'Kéo trực tiếp trên khung xem trước để đổi chỗ. Kéo dài đoạn trên timeline để đồ họa hiện lâu hơn.'}</p>`;
  return h}

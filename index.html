@@ -311,7 +311,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d'),inner=$('#inner'),sc=$('#sc'),ruler=$(
 const trk={t:$('.trk[data-k=t]'),o:$('.trk[data-k=o]'),v:$('.trk[data-k=v]'),a:$('.trk[data-k=a]')};
 const SIZES={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350]};
 const ASPN={'9:16':'TikTok, Reels','16:9':'YouTube','1:1':'Vuông','4:5':'Bài đăng IG'};
-const PRE={none:['Gốc',''],vivid:['Rực rỡ','saturate(1.5) contrast(1.08)'],warm:['Ấm','sepia(.25) saturate(1.15) hue-rotate(-8deg)'],cool:['Lạnh','hue-rotate(12deg) saturate(.9) brightness(1.03)'],bw:['Đen trắng','grayscale(1) contrast(1.1)'],vint:['Cổ điển','sepia(.45) contrast(.9) brightness(1.05)']};
+const PRE={none:['Gốc',''],bright:['Sáng','brightness(1.08) contrast(1.04) saturate(1.06)'],vivid:['Rực rỡ','saturate(1.5) contrast(1.08)'],warm:['Ấm','sepia(.25) saturate(1.15) hue-rotate(-8deg)'],cool:['Lạnh','hue-rotate(12deg) saturate(.9) brightness(1.03)'],bw:['Đen trắng','grayscale(1) contrast(1.1)'],vint:['Cổ điển','sepia(.45) contrast(.9) brightness(1.05)']};
 const TSTY=[['soft','Mảnh, bóng nhẹ'],['outline','Viền đen'],['hl','Nền nổi'],['box','Hộp tối'],['shadow','Bóng đậm']];
 const FONTS={bvp:['Be Vietnam Pro','Be Vietnam (mặc định)'],mont:['Montserrat','Montserrat'],play:['Playfair Display','Playfair (có chân)'],lora:['Lora','Lora (có chân)'],corm:['Cormorant Garamond','Cormorant (mảnh, sang)'],dance:['Dancing Script','Viết tay']};
 const WEIGHTS=[[300,'Mảnh'],[500,'Vừa'],[700,'Đậm'],[800,'Rất đậm']];
@@ -787,10 +787,10 @@ function removeMedia(m){
 const GDEF_ACC='#3a3d45';
 const BR_DEF=()=>[
  {id:'may',name:'Mây',font:'corm',weight:500,italic:true,color:'#f5ead0',acc:'#9b8fe0',gth:'dark',filter:'cool',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false},
- {id:'glow',name:'GLOW',font:'bvp',weight:500,italic:false,color:'#ffffff',acc:'#c49a6c',gth:'light',filter:'none',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false}];
+ {id:'glow',name:'GLOW',font:'bvp',weight:500,italic:false,color:'#ffffff',acc:'#c49a6c',gth:'light',filter:'bright',subStyle:'soft',logoPos:'tc',logoScale:.18,logoOpacity:.9,hasLogo:false}];
 let BRANDS;try{BRANDS=JSON.parse(localStorage.getItem('xv-brands'))}catch(e){}
 if(!Array.isArray(BRANDS))BRANDS=BR_DEF();
-for(const b of BRANDS){const d=BR_DEF().find(x=>x.id===b.id);if(!b.acc)b.acc=d?d.acc:GDEF_ACC;if(!b.gth)b.gth=d?d.gth:'light'}
+for(const b of BRANDS){const d=BR_DEF().find(x=>x.id===b.id);if(b.id==='glow'&&b.filter==='none'&&!b.f2){b.filter='bright'}b.f2=1;if(!b.acc)b.acc=d?d.acc:GDEF_ACC;if(!b.gth)b.gth=d?d.gth:'light'}
 const logoURL={};let brandEdit=null;
 const saveBrands=()=>{try{localStorage.setItem('xv-brands',JSON.stringify(BRANDS))}catch(e){}};
 const curBrand=()=>BRANDS.find(b=>b.id===S.brand)||null;
@@ -1049,6 +1049,8 @@ function silTargets(){const s=byId(S.sel);
  if(silOpt.scope==='sel'&&s&&s.track==='v'&&s.kind==='video')return[s];
  return S.clips.filter(c=>c.track==='v'&&c.kind==='video')}
 /* phần cần cắt của một đoạn, tính theo giây trong đoạn (0..len) */
+/* mẩu lời ngắn hơn mức này thì giữ luôn khoảng lặng phía sau, tránh hình bị giật */
+const SIL_MINKEEP=.4;
 function silCuts(c,L){
  if(!L||L.hi-L.lo<8)return[];
  const thr=Math.max(L.lo+(L.hi-L.lo)*SIL_K[silOpt.lvl],-62),db=L.db,cuts=[];
@@ -1060,8 +1062,8 @@ function silCuts(c,L){
    if(b-a>=silOpt.min){const pa=a<=WIN?0:silOpt.pad,pb=b>=c.len-WIN?0:silOpt.pad;if(b-pb-(a+pa)>.05)cuts.push([a+pa,b-pb])}
    run=-1}}
  /* bỏ mẩu lời quá ngắn kẹp giữa hai chỗ cắt */
- const out=[];for(const k of cuts){const p=out[out.length-1];if(p&&k[0]-p[1]<.12)p[1]=k[1];else out.push(k.slice())}
- if(out.length&&out[0][0]<.12)out[0][0]=0;if(out.length&&c.len-out[out.length-1][1]<.12)out[out.length-1][1]=c.len;
+ const out=[];for(const k of cuts){const p=out[out.length-1];if(p&&k[0]-p[1]<.12)p[1]=k[1];else if(p&&k[0]-p[1]<SIL_MINKEEP)continue;else out.push(k.slice())}
+ while(out.length&&c.len-out[out.length-1][1]>=.12&&c.len-out[out.length-1][1]<SIL_MINKEEP&&out[out.length-1][1]<c.len)out.pop();if(out.length&&out[0][0]<.12)out[0][0]=0;if(out.length&&c.len-out[out.length-1][1]<.12)out[out.length-1][1]=c.len;
  return out;
 }
 function silPlan(){
@@ -1390,7 +1392,7 @@ const hasSfxAt=t=>S.clips.some(c=>c.sfx&&Math.abs(c.start-t)<.15);
 async function sfxForGfx(c){const k=SFX_FOR[c.g];if(!k)return;if(hasSfxAt(c.start))return toast('Đồ họa này đã có tiếng');push();await addSfx(k,c.start,true);renderAll();toast('Đã thêm tiếng "'+SFX[k].n+'" lúc đồ họa hiện ra')}
 async function sfxAllGfx(){const gs=S.clips.filter(c=>c.kind==='gfx'&&SFX_FOR[c.g]&&!hasSfxAt(c.start));if(!gs.length)return toast('Đồ họa nào cũng đã có tiếng (hoặc chưa có đồ họa)');
  if(S.tracks.a.lock)return toast('Lớp Âm thanh đang khóa');push();for(const c of gs)await addSfx(SFX_FOR[c.g],c.start,true);renderAll();toast('Đã thêm tiếng cho '+gs.length+' đồ họa')}
-async function sfxAllCuts(){const vs=S.clips.filter(c=>c.track==='v').sort((a,b)=>a.start-b.start),pts=vs.slice(1).map(c=>c.start).filter(t=>!hasSfxAt(t-.3));if(!pts.length)return toast('Chưa có chỗ chuyển cảnh nào để thêm tiếng');
+async function sfxAllCuts(){const vs=S.clips.filter(c=>c.track==='v').sort((a,b)=>a.start-b.start),pts=[];for(const c of vs.slice(1)){const t=c.start;if(hasSfxAt(t-.3)||S.clips.some(x=>x.sfx&&Math.abs(x.start-(t-.3))<1)||(pts.length&&t-pts[pts.length-1]<1))continue;pts.push(t)}if(!pts.length)return toast('Chưa có chỗ chuyển cảnh nào để thêm tiếng');
  if(S.tracks.a.lock)return toast('Lớp Âm thanh đang khóa');push();for(const t of pts)await addSfx('whoosh',Math.max(0,t-.3),true);renderAll();toast('Đã thêm tiếng vút ở '+pts.length+' chỗ chuyển cảnh')}
 /* ---------- các bước: dựng thô, âm thanh, xuất ---------- */
 const f1=x=>x.toFixed(1).replace('.',',');

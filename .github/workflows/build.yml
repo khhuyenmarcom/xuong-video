@@ -29,9 +29,10 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-  # Cả hai bản Mac đóng gói trên cùng một máy, chỉ cần chờ một máy Mac.
+  # Cả hai bản Mac đóng gói trên cùng một máy Mac chip Intel
+  # (máy chip Apple của GitHub hay bị thiếu, không nhận việc).
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

@@ -161,6 +161,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .gfxw{background:none;border:0;padding:0;min-height:0;display:grid;gap:4px;font-size:12px;color:var(--mut);text-align:center;line-height:1.3}.gfxw img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:2px solid transparent}.gfxw:hover img{border-color:var(--sel)}.gfxw:hover{color:var(--ink)}
 .gimg{display:flex;gap:6px;margin-bottom:6px}.gimg .sel{flex:1;min-width:0}.gimg button{flex:none;font-size:12px;padding:5px 8px}
 .bacc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:6px;vertical-align:middle;border:1px solid #fff4}
+.sfxl{display:grid;gap:6px}.sfxr{display:flex;gap:6px}.sfxr .pl{flex:none;width:36px;padding:0;font-size:12px}.sfxr .nm{flex:1;text-align:left;display:block;padding:6px 10px}.sfxr .nm b{display:block;font-size:13px;font-weight:600}.sfxr .nm small{display:block;font-size:11px;color:var(--mut)}
 .swatch{display:flex;gap:6px;align-items:center}.swatch button{width:28px;height:28px;min-height:0;border-radius:50%;padding:0;border:2px solid transparent}.swatch button.on{border-color:#fff}.swatch input{width:44px;flex:none}
 .txt{width:100%;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px}
 .wide{width:100%;margin-top:8px}
@@ -702,7 +703,7 @@ function renderProps(){
   ${S.clips.some(c=>c.sub)?`<h4>Phụ đề</h4><button class="wide" data-act="exportSrt">Tải file phụ đề .srt</button><button class="wide danger" data-act="subClearAll">Xóa toàn bộ phụ đề</button>`:''}
   <h4>Lưu ý</h4><p class="mut">${DESK?'Dự án tự lưu trong Tài liệu › Xưởng Video. Video gốc phải giữ nguyên chỗ cũ để mở lại được.':'Dự án tự lưu trong trình duyệt này, trên máy này. File của bạn không tải lên đâu cả. Nếu xóa dữ liệu duyệt web thì dự án sẽ mất, nên hãy xuất video khi làm xong.'}</p>`;return}
  const isO=c.track==='o';
- let h=`<h3>${isO?'Lớp phủ':TITLE[c.kind]}</h3><p class="mut">Bắt đầu ${fmt(c.start)} · dài ${fmt(c.len)}</p>`;
+ let h=`<h3>${isO?'Lớp phủ':c.sfx&&SFX[c.sfx]?'Tiếng '+SFX[c.sfx].n:TITLE[c.kind]}</h3><p class="mut">Bắt đầu ${fmt(c.start)} · dài ${fmt(c.len)}</p>`;
  if(isO){
   h+=`<h4>Vị trí nhanh</h4><div class="seg">${[['tl','Trên trái'],['tc','Trên giữa'],['tr','Trên phải'],['c','Giữa'],['bl','Dưới trái'],['bc','Dưới giữa'],['br','Dưới phải']].map(([k,n])=>`<button data-pos="${k}">${n}</button>`).join('')}</div>
   ${rng('Kích thước','scale',.05,1,.01,c.scale,'pct')}${rng('Độ hiện rõ','opacity',0,1,.01,c.opacity,'pct')}
@@ -746,6 +747,8 @@ props.addEventListener('focusout',()=>{editing=false});
 props.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const c=byId(S.sel),d=b.dataset;
  if(d.asp){if(d.asp===S.aspect)return;push();S.aspect=d.asp;applyAspect();renderProps();return}
+ if(d.gsp){sfxPlay(d.gsp);return}
+ if(d.act==='gsfx'){if(c)sfxForGfx(c);return}
  if(d.act){({split,dup,del,subApplyAll,exportSrt,subClearAll,toOverlay,toMain})[d.act]();return}
  if(!c||locked(c))return;
  if(d.pos){ovPos(d.pos);return}
@@ -1337,6 +1340,7 @@ function gfxProps(c){const t=G[c.g];if(!t)return'';const imgs=S.media.filter(m=>
  <label class="lb" for="p-acc">Màu nhấn</label><div class="swatch">${[...new Set([...BRANDS.map(b=>b.acc||GDEF_ACC),GDEF_ACC])].map(x=>{const bn=BRANDS.filter(b=>(b.acc||GDEF_ACC)===x).map(b=>b.name).join(', ')||'Mặc định';return`<button data-acc="${x}" style="background:${x}" class="${c.acc===x?'on':''}" title="${esc(bn)}" aria-label="Màu ${esc(bn)}"></button>`}).join('')}<input type="color" id="p-acc" data-k="acc" value="${esc(c.acc)}"></div>
  <h4>Phông chữ</h4><select id="p-font" data-k="font" class="sel">${Object.entries(FONTS).map(([k,[f,n]])=>`<option value="${k}" ${((c.font||'bvp')===k)?'selected':''}>${n}</option>`).join('')}</select>
  <p class="mut">Các chấm màu là màu đồ họa của từng thương hiệu. Đổi màu gốc ở bước 4, ngăn Thương hiệu, nút Sửa.</p>
+ ${SFX_FOR[c.g]?`<h4>Tiếng khi hiện ra</h4><div class="gimg"><button class="wide" style="margin:0" data-act="gsfx">Thêm tiếng "${SFX[SFX_FOR[c.g]].n}"</button><button data-gsp="${SFX_FOR[c.g]}" aria-label="Nghe thử">▶</button></div>`:''}
  ${rng(c.g==='pip'?'Cỡ khung video':'Cỡ','size',.5,1.5,.05,c.size||1,'pct')}${c.g==='intro'?'':rng('Vị trí ngang','x',0,1,.01,c.x,'pct')+rng('Vị trí dọc','y',0,1,.01,c.y,'pct')}
  <p class="mut">${c.g==='pip'?'Trong thời gian của đoạn này, video chính thu nhỏ vào khung bo góc trên nền sáng. Chèn thêm Tiêu đề hoặc Các ý chính cùng lúc để lấp phần trên.':'Kéo trực tiếp trên khung xem trước để đổi chỗ. Kéo dài đoạn trên timeline để đồ họa hiện lâu hơn.'}</p>`;
  return h}
@@ -1348,6 +1352,46 @@ props.addEventListener('change',e=>{const k=e.target.dataset.gi,c=byId(S.sel);if
 $('#gfxFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const j=gfxUp;gfxUp=null;if(!f||!j)return;const m=await addMedia(f,f.name,'image');if(!m)return toast('Không đọc được ảnh này');push();
  if(j.k.startsWith('imgs.')){j.c.imgs=j.c.imgs||[null,null,null];j.c.imgs[+j.k.slice(5)]=m.id}else j.c[j.k]=m.id;renderAll();toast('Đã thêm ảnh vào đồ họa')});
 $('#gfxPane').addEventListener('click',e=>{const b=e.target.closest('[data-gfx]');if(b)addGfx(b.dataset.gfx)});
+/* ---------- bộ tiếng động tự tạo (không cần file, không lo bản quyền) ---------- */
+const SR=44100;
+function noiseBuf(ac,d){const b=ac.createBuffer(1,Math.ceil(d*SR),SR),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;return b}
+function env(g,t0,a,peak,d,end=0.0001){g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(end,t0+a+d)}
+function tone(ac,out,type,f0,f1,t0,a,d,peak,glide){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+(glide||a+d));env(g,t0,a,peak,d);o.connect(g).connect(out);o.start(t0);o.stop(t0+a+d+.05)}
+function noise(ac,out,t0,d,ft,f0,f1,q,a,peak){const s=ac.createBufferSource();s.buffer=noiseBuf(ac,d+.1);const f=ac.createBiquadFilter();f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t0);if(f1){f.frequency.exponentialRampToValueAtTime(f1,t0+d)}const g=ac.createGain();env(g,t0,a,peak,d-a);s.connect(f).connect(g).connect(out);s.start(t0);s.stop(t0+d+.05);return f}
+const SFX={
+ whoosh:{n:'Vút',use:'Chuyển cảnh',d:.75,mk(ac,o){const f=noise(ac,o,0,.7,'bandpass',350,900,1.2,.28,.9);f.frequency.exponentialRampToValueAtTime(2600,.3);f.frequency.exponentialRampToValueAtTime(700,.7)}},
+ swish:{n:'Vút nhanh',use:'Chữ, thẻ trượt vào',d:.4,mk(ac,o){const f=noise(ac,o,0,.35,'bandpass',800,0,2,.12,.8);f.frequency.exponentialRampToValueAtTime(4500,.15);f.frequency.exponentialRampToValueAtTime(1500,.35)}},
+ riser:{n:'Tăng dần',use:'Trước khi chuyển cảnh',d:1.3,mk(ac,o){noise(ac,o,0,1.25,'bandpass',300,5000,3,1.15,.5);tone(ac,o,'sawtooth',180,900,0,1.15,.08,.06,1.2)}},
+ boom:{n:'Bùm nhẹ',use:'Tiêu đề lớn, cảnh báo',d:.9,mk(ac,o){tone(ac,o,'sine',140,38,0,.005,.8,.9,.5);noise(ac,o,0,.3,'lowpass',900,120,.7,.004,.5)}},
+ pop:{n:'Pop',use:'Chữ, biểu tượng bật ra',d:.2,mk(ac,o){tone(ac,o,'sine',900,220,0,.003,.12,.8,.09);noise(ac,o,0,.03,'highpass',2500,0,.7,.001,.25)}},
+ bubble:{n:'Bong bóng',use:'Từng ý hiện lần lượt',d:.2,mk(ac,o){tone(ac,o,'sine',280,1100,0,.004,.1,.7,.07)}},
+ ting:{n:'Ting',use:'Ý quan trọng, kêu gọi',d:1.4,mk(ac,o){tone(ac,o,'sine',1760,0,0,.003,1.3,.45);tone(ac,o,'sine',2637,0,0,.003,.8,.18);tone(ac,o,'sine',5274,0,0,.002,.3,.06)}},
+ msg:{n:'Tin nhắn đến',use:'Câu hỏi của khách',d:.6,mk(ac,o){tone(ac,o,'sine',1319,0,0,.004,.2,.45);tone(ac,o,'sine',1760,0,.12,.004,.4,.45)}},
+ sparkle:{n:'Lấp lánh',use:'Kết quả đẹp, đánh giá',d:1.1,mk(ac,o){for(let i=0;i<14;i++){const t=i*.055+Math.random()*.03,f=2400+Math.random()*3800;tone(ac,o,'sine',f,0,t,.002,.25,.16*(1-i/16))}}},
+ click:{n:'Tách',use:'Đổi ý, đánh dấu',d:.08,mk(ac,o){noise(ac,o,0,.025,'highpass',3000,0,.7,.001,.7);tone(ac,o,'square',2200,0,0,.001,.02,.08)}},
+ type:{n:'Gõ phím',use:'Chữ hiện kiểu gõ',d:1.2,mk(ac,o){let t=0;for(let i=0;i<12;i++){noise(ac,o,t,.03,'bandpass',2000+Math.random()*1500,0,1.5,.001,.5);t+=.07+Math.random()*.04}}},
+ shutter:{n:'Chụp ảnh',use:'Ảnh trước / sau',d:.35,mk(ac,o){noise(ac,o,0,.05,'bandpass',1800,0,1,.001,.8);noise(ac,o,.12,.07,'bandpass',1200,0,1,.002,.7)}},
+ kaching:{n:'Ka-ching',use:'Giá, ưu đãi',d:1.2,mk(ac,o){noise(ac,o,0,.06,'highpass',3000,0,.7,.001,.5);tone(ac,o,'triangle',2093,0,.05,.003,.9,.3);tone(ac,o,'sine',3136,0,.09,.003,.9,.22);tone(ac,o,'sine',4186,0,.13,.003,.7,.14)}}
+};
+const SFX_FOR={intro:'whoosh',head:'swish',quest:'msg',chips:'bubble',steps:'pop',dodont:'click',cases:'pop',stat:'riser',ba:'shutter',pip:'whoosh',name:'swish',price:'kaching',review:'sparkle',warn:'boom',cta:'ting'};
+const sfxBuf={};
+async function sfxRender(k){if(sfxBuf[k])return sfxBuf[k];const s=SFX[k],ac=new OfflineAudioContext(2,Math.ceil(s.d*SR),SR),out=ac.createGain();out.gain.value=.9;out.connect(ac.destination);s.mk(ac,out);const b=await ac.startRendering();let pk=0;for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c))pk=Math.max(pk,Math.abs(x));
+ if(pk>0){const g=.85/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}return sfxBuf[k]=b}
+function wav(b){const n=b.length,ch=b.numberOfChannels,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,SR,true);v.setUint32(28,SR*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+ const d=[...Array(ch)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){v.setInt16(o,clamp(d[c][i],-1,1)*32767,true);o+=2}return new Blob([ab],{type:'audio/wav'})}
+let sfxAC=null;
+async function sfxPlay(k){try{if(!sfxAC)sfxAC=new AudioContext();if(sfxAC.state!=='running')await sfxAC.resume();const s=sfxAC.createBufferSource();s.buffer=await sfxRender(k);s.connect(sfxAC.destination);s.start()}catch(e){}}
+async function sfxMedia(k){let m=S.media.find(x=>x.sfx===k&&!x.missing);if(m)return m;m=await addMedia(wav(await sfxRender(k)),'Tiếng '+SFX[k].n+'.wav','audio');if(m)m.sfx=k;return m}
+async function addSfx(k,at,quiet){if(S.tracks.a.lock){toast('Lớp Âm thanh đang khóa');return null}const m=await sfxMedia(k);if(!m)return null;
+ if(!quiet)push();const c={id:nid(),kind:'audio',track:'a',mid:m.id,start:Math.max(0,+(at??S.t).toFixed(2)),in:0,len:+m.dur.toFixed(2),vol:.7,fade:false,fit:'contain',fx:{b:100,c:100,s:100,p:'none'},sfx:k};
+ S.clips.push(c);if(!quiet){S.sel=c.id;renderAll();toast('Đã chèn tiếng "'+SFX[k].n+'" tại vạch đỏ')}return c}
+const hasSfxAt=t=>S.clips.some(c=>c.sfx&&Math.abs(c.start-t)<.15);
+async function sfxForGfx(c){const k=SFX_FOR[c.g];if(!k)return;if(hasSfxAt(c.start))return toast('Đồ họa này đã có tiếng');push();await addSfx(k,c.start,true);renderAll();toast('Đã thêm tiếng "'+SFX[k].n+'" lúc đồ họa hiện ra')}
+async function sfxAllGfx(){const gs=S.clips.filter(c=>c.kind==='gfx'&&SFX_FOR[c.g]&&!hasSfxAt(c.start));if(!gs.length)return toast('Đồ họa nào cũng đã có tiếng (hoặc chưa có đồ họa)');
+ if(S.tracks.a.lock)return toast('Lớp Âm thanh đang khóa');push();for(const c of gs)await addSfx(SFX_FOR[c.g],c.start,true);renderAll();toast('Đã thêm tiếng cho '+gs.length+' đồ họa')}
+async function sfxAllCuts(){const vs=S.clips.filter(c=>c.track==='v').sort((a,b)=>a.start-b.start),pts=vs.slice(1).map(c=>c.start).filter(t=>!hasSfxAt(t-.3));if(!pts.length)return toast('Chưa có chỗ chuyển cảnh nào để thêm tiếng');
+ if(S.tracks.a.lock)return toast('Lớp Âm thanh đang khóa');push();for(const t of pts)await addSfx('whoosh',Math.max(0,t-.3),true);renderAll();toast('Đã thêm tiếng vút ở '+pts.length+' chỗ chuyển cảnh')}
 /* ---------- các bước: dựng thô, âm thanh, xuất ---------- */
 const f1=x=>x.toFixed(1).replace('.',',');
 const short=t=>fmt(t).replace(/^00:/,'0:');
@@ -1368,13 +1412,16 @@ $('#roughPane').addEventListener('click',e=>{const b=e.target.closest('button');
  if(b.dataset.asp){if(b.dataset.asp===S.aspect)return;push();S.aspect=b.dataset.asp;applyAspect();renderAll();return}
  if(b.dataset.r==='sil')openSilence();else if(b.dataset.r==='gaps')closeGaps()});
 function renderAudio(){
- const au=S.media.filter(m=>m.kind==='audio'),on=S.clips.filter(c=>c.track==='a');
+ const au=S.media.filter(m=>m.kind==='audio'&&!m.sfx),on=S.clips.filter(c=>c.track==='a');
+ const sfxH=`<h4>Tiếng động</h4><p class="mut">Bấm ▶ để nghe thử, bấm tên để chèn tại vạch đỏ.</p><div class="sfxl">${Object.entries(SFX).map(([k,x])=>`<div class="sfxr"><button class="pl" data-sp="${k}" aria-label="Nghe thử ${x.n}">▶</button><button class="nm" data-sa="${k}"><b>${x.n}</b><small>${x.use}</small></button></div>`).join('')}</div>
+ <h4>Thêm tiếng tự động</h4><button class="wide" data-au="gfx">Thêm tiếng cho mọi đồ họa</button><button class="wide" data-au="cuts">Thêm tiếng vút ở mọi chỗ chuyển cảnh</button><p class="mut">Mỗi đồ họa có sẵn một tiếng hợp với nó (thẻ giá: ka-ching, câu hỏi: tin nhắn đến…). Bấm vào tiếng trên timeline để chỉnh âm lượng.</p>`;
  $('#audioPane').innerHTML=`<h3>Âm thanh</h3><p class="mut">Thêm nhạc nền hoặc giọng đọc vào lớp Âm thanh. Nhạc tự cắt cho vừa độ dài video.</p>
- <button class="pri wide" data-au="pick">+ Thêm file nhạc từ máy</button>
+ <h4>Nhạc nền</h4><button class="pri wide" data-au="pick">+ Thêm file nhạc từ máy</button>
  ${au.length?'<h4>Nhạc trong thư viện</h4><div class="mlist">'+au.map(m=>`<div class="arow"><span>${esc(m.name)}<small>${dur(m)}</small></span><button data-add-a="${m.id}">Thêm làm nhạc nền</button></div>`).join('')+'</div>':''}
- ${on.length?`<h4>Đang có ${on.length} đoạn âm thanh trên timeline</h4><p class="mut">Bấm vào đoạn nhạc trên timeline để chỉnh âm lượng và bật "Hiện dần và mờ dần" ở cột phải.</p>`:''}`}
+ ${sfxH}${on.length?`<h4>Đang có ${on.length} đoạn âm thanh trên timeline</h4><p class="mut">Bấm vào đoạn nhạc trên timeline để chỉnh âm lượng và bật "Hiện dần và mờ dần" ở cột phải.</p>`:''}`}
 $('#audioPane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.au==='pick')return pickMedia();
+ if(b.dataset.au==='pick')return pickMedia();if(b.dataset.au==='gfx')return sfxAllGfx();if(b.dataset.au==='cuts')return sfxAllCuts();
+ if(b.dataset.sp)return sfxPlay(b.dataset.sp);if(b.dataset.sa)return addSfx(b.dataset.sa);
  const m=med(b.dataset.addA);if(!m)return;if(S.tracks.a.lock)return toast('Lớp Âm thanh đang khóa');
  const c=addToTimeline(m,true,'a',0),end=vEnd();if(end>1&&c.len>end){c.len=+end.toFixed(2);c.fade=true}c.vol=.35;renderAll();
  toast('Đã thêm nhạc nền, âm lượng 35%. Chỉnh ở cột phải.')});
@@ -1427,7 +1474,7 @@ const IDB={p:null,
  get(st,k){return this.run(st,'readonly',s=>s.get(k))},put(st,k,v){return this.run(st,'readwrite',s=>s.put(v,k))},
  del(st,k){return this.run(st,'readwrite',s=>s.delete(k))},keys(st){return this.run(st,'readonly',s=>s.getAllKeys())},clear(st){return this.run(st,'readwrite',s=>s.clear())}};
 const WEB={ok:false,last:'',busy:false,warned:false};
-function webJSON(){return JSON.stringify({app:'xuong-video',v:1,aspect:S.aspect,brand:S.brand,tracks:S.tracks,clips:S.clips,media:S.media.filter(m=>m.blob).map(m=>({id:m.id,name:m.name,kind:m.kind,dur:m.dur,brandLogo:m.brandLogo||null}))})}
+function webJSON(){return JSON.stringify({app:'xuong-video',v:1,aspect:S.aspect,brand:S.brand,tracks:S.tracks,clips:S.clips,media:S.media.filter(m=>m.blob).map(m=>({id:m.id,name:m.name,kind:m.kind,dur:m.dur,brandLogo:m.brandLogo||null,sfx:m.sfx||null}))})}
 async function webSave(){
  if(DESK||!WEB.ok||WEB.busy||EX)return;const j=webJSON();if(j===WEB.last)return;
  WEB.busy=true;setProj('','Đang lưu…');
@@ -1445,7 +1492,7 @@ async function webRestore(){
  const missing=[];
  for(const mm of d.media||[]){let rec=null;try{rec=await IDB.get('media',mm.id)}catch(e){}
   if(!rec||!rec.blob){missing.push(mm.name);continue}
-  const m=await addMedia(rec.blob,mm.name,mm.kind,'',mm);if(m){m.stored=true;m.brandLogo=mm.brandLogo||null;if(m.missing)missing.push(mm.name)}}
+  const m=await addMedia(rec.blob,mm.name,mm.kind,'',mm);if(m){m.stored=true;m.brandLogo=mm.brandLogo||null;m.sfx=mm.sfx||null;if(m.missing)missing.push(mm.name)}}
  const have=new Set(S.media.filter(m=>!m.missing).map(m=>m.id));
  S.clips=(Array.isArray(d.clips)?d.clips:[]).filter(c=>c.kind==='text'||c.kind==='gfx'||have.has(c.mid));S.tracks={...TRK_DEF(),...(d.tracks||{})};S.brand=d.brand||null;
  if(SIZES[d.aspect]&&d.aspect!==S.aspect){S.aspect=d.aspect;applyAspect()}

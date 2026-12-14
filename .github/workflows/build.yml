@@ -29,11 +29,10 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-  # Cả hai bản Mac đóng gói trên cùng một máy Mac chip Intel
-  # (máy chip Apple của GitHub hay bị thiếu, không nhận việc).
+  # Bản Mac đóng gói trên máy Linux của GitHub (máy Mac của GitHub hay không nhận việc).
+  # Ra file .zip; người dùng giải nén, kéo vào Applications và tự ký bằng lệnh codesign (xem README).
   mac:
-    runs-on: macos-15-intel
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,24 +42,21 @@ jobs:
       - run: npm ci
       - name: Mac chip Intel (x64)
         run: |
-          npm_config_arch=x64 node node_modules/ffmpeg-static/install.js
-          npx electron-builder --mac --x64 --publish never
-          mkdir -p out && mv dist/*.dmg out/
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          rm -f node_modules/ffmpeg-static/ffmpeg
+          npm_config_platform=darwin npm_config_arch=x64 node node_modules/ffmpeg-static/install.js
+          npx electron-builder --mac zip --x64 --publish never
+          mkdir -p out && mv dist/*.zip out/ && rm -rf dist
       - name: Mac chip Apple (arm64)
         run: |
-          npm_config_arch=arm64 node node_modules/ffmpeg-static/install.js
-          npx electron-builder --mac --arm64 --publish never
-          mv dist/*.dmg out/
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          rm -f node_modules/ffmpeg-static/ffmpeg
+          npm_config_platform=darwin npm_config_arch=arm64 node node_modules/ffmpeg-static/install.js
+          npx electron-builder --mac zip --arm64 --publish never
+          mv dist/*.zip out/
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: XuongVideo-macOS
-          path: out/*.dmg
-          if-no-files-found: warn
+          path: out/*.zip
+          if-no-files-found: error
 
   # Đăng bản phát hành với những file đã đóng gói được, kể cả khi một nền tảng lỗi.
   release:
@@ -84,6 +80,7 @@ jobs:
           files: out/*
           body: |
             **Windows:** tải `XuongVideo-Setup-…exe`.
-            **Mac chip Apple (M1, M2, M3, M4…):** tải file `…mac-arm64.dmg`.
-            **Mac chip Intel:** tải file `…mac-x64.dmg`.
-            Lần đầu mở, Windows hoặc Mac sẽ cảnh báo vì app chưa có chứng chỉ ký số; xem hướng dẫn trong README.
+            **Mac chip Apple (M1, M2, M3, M4…):** tải file `…mac-arm64.zip`.
+            **Mac chip Intel:** tải file `…mac-x64.zip`.
+            Mac: giải nén, kéo `XuongVideo` vào Applications rồi chạy 2 lệnh trong README.
+            Lần đầu mở, Windows sẽ cảnh báo vì app chưa có chứng chỉ ký số; xem hướng dẫn trong README.

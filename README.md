@@ -14,15 +14,15 @@ Trình dựng video cho đội làm nội dung: cắt ghép trên timeline, chè
 ## Cài trên Mac
 
 1. Xem máy dùng chip gì: bấm  › **Giới thiệu về máy Mac này**.
-   - Chip **Apple M1, M2, M3, M4…** thì tải file `…mac-arm64.dmg`.
-   - Chip **Intel** thì tải file `…mac-x64.dmg`.
-2. Mở file `.dmg`, kéo **Xưởng Video** vào thư mục **Applications**.
-3. Mở app lần đầu. Nếu Mac báo không mở được vì không xác minh được nhà phát triển:
-   vào **Cài đặt hệ thống › Quyền riêng tư & Bảo mật**, kéo xuống và bấm **Vẫn mở** (Open Anyway), rồi xác nhận.
-4. Nếu Mac báo app **"bị hỏng"** (damaged): mở **Terminal**, dán lệnh dưới đây rồi bấm Enter, sau đó mở lại app.
+   - Chip **Apple M1, M2, M3, M4…** thì tải file `…mac-arm64.zip`.
+   - Chip **Intel** thì tải file `…mac-x64.zip`.
+2. Bấm đúp file `.zip` để giải nén, rồi kéo **XuongVideo** vào thư mục **Applications**.
+3. Mở **Terminal**, dán 2 lệnh dưới đây rồi bấm Enter (cho phép Mac chạy app):
    ```
-   xattr -cr "/Applications/Xưởng Video.app"
+   xattr -cr /Applications/XuongVideo.app
+   codesign --force --deep -s - /Applications/XuongVideo.app
    ```
+4. Mở app từ **Applications** (tên hiển thị là **Xưởng Video**).
 
 Cảnh báo này xuất hiện vì app chưa mua chứng chỉ ký số của Apple và Microsoft. App chỉ dùng nội bộ, không ảnh hưởng an toàn.
 

@@ -1,6 +1,6 @@
 'use strict';
 // Xưởng Video – tiến trình chính của app desktop (Electron)
-const { app, BrowserWindow, protocol, ipcMain, dialog, shell, Menu, net } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, dialog, shell, Menu, net, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -116,13 +116,15 @@ function buildMenu(recent = []) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
 function createWindow() {
+  // Vừa với vùng màn hình còn trống (trừ thanh menu và Dock/Taskbar), rồi phóng to.
+  const wa = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 1000, minHeight: 640,
+    width: Math.min(1440, wa.width), height: Math.min(900, wa.height), minWidth: 1000, minHeight: 600,
     backgroundColor: '#0d0e11', title: 'Xưởng Video', show: false,
     icon: path.join(ROOT, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.on('page-title-updated', e => { e.preventDefault(); setTitle(); });
   win.loadURL('xv://app/index.html');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });

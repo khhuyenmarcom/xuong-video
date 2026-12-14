@@ -57,7 +57,7 @@ textarea{width:100%;background:var(--pan2);border:1px solid var(--line);border-r
 .danger{color:#ff8a9b}
 .keys{list-style:none;padding:0;margin:0;font-size:13px;color:var(--mut);display:grid;gap:4px}
 .keys kbd{background:var(--pan2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--ink);font:12px/1.4 inherit;margin-right:6px}
-#tl{background:var(--pan);border-top:1px solid var(--line);height:300px;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#tl{background:var(--pan);border-top:1px solid var(--line);height:clamp(210px,32vh,300px);display:grid;grid-template-rows:auto minmax(0,1fr)}
 #bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #time{font-variant-numeric:tabular-nums;font-size:14px;min-width:130px}
 #play{width:44px;font-size:16px}
@@ -106,6 +106,8 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .wide{width:100%;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:280px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:8px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw}
 #toast.show{opacity:1}
+@media(max-height:860px){header{padding:6px 14px}header button{min-height:32px;padding:5px 10px}#bar{padding:5px 10px}#bar button{min-height:32px;padding:5px 10px}#stage{padding:10px}aside,#props{padding:10px 12px}}
+details.keysbox summary{cursor:pointer;color:var(--mut);font-size:13px;margin:16px 0 6px}
 @media(max-width:1000px){main{grid-template-columns:210px minmax(0,1fr) 250px}}
 @media(max-width:800px){
  #wrap{grid-template-columns:110px minmax(0,1fr)}
@@ -369,7 +371,7 @@ const IC={
  mute:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
  layer:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'};
 const svg=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const TRKS=[['t','Chữ',['hide','lock']],['o','Lớp phủ',['hide','lock']],['v','Video chính',['hide','mute','lock']],['a','Âm thanh',['mute','lock']]];
+const TRKS=[['t','Chữ',['hide','lock']],['o','Lớp phủ',['hide','lock']],['v','Video',['hide','mute','lock']],['a','Âm thanh',['mute','lock']]];
 const OPN={hide:['Ẩn lớp','Hiện lớp','eye','eyeOff'],mute:['Tắt tiếng','Bật tiếng','vol','mute'],lock:['Khóa lớp','Mở khóa lớp','unlock','lock']};
 function renderHeads(){
  $('#heads').innerHTML='<div></div>'+TRKS.map(([k,n,ops])=>`<div><span>${n}</span>${ops.map(op=>{const on=S.tracks[k][op],[t1,t2,i1,i2]=OPN[op];return `<button data-tk="${k}" data-op="${op}" class="${on?'off':''}" title="${on?t2:t1}" aria-pressed="${on}">${svg(on?i2:i1)}</button>`}).join('')}</div>`).join('');
@@ -478,9 +480,9 @@ function renderProps(){
  const c=byId(S.sel);
  if(!c){props.innerHTML=`<h3>Dự án</h3><p class="mut">Chọn một đoạn trên timeline để chỉnh sửa.</p>
   <h4>Khung hình</h4><div class="seg">${Object.keys(SIZES).map(a=>`<button data-asp="${a}" class="${a===S.aspect?'on':''}">${a}<small>${ASPN[a]}</small></button>`).join('')}</div>
-  <h4>Phím tắt</h4><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>Q</kbd>Xóa phần trước đầu phát</li><li><kbd>W</kbd>Xóa phần sau đầu phát</li><li><kbd>F</kbd>Đóng băng khung hình</li><li><kbd>T</kbd>Thêm chữ</li><li><kbd>P</kbd>Phụ đề tự động</li></ul>
+  <details class="keysbox"><summary>Phím tắt</summary><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>Q</kbd>Xóa phần trước đầu phát</li><li><kbd>W</kbd>Xóa phần sau đầu phát</li><li><kbd>F</kbd>Đóng băng khung hình</li><li><kbd>T</kbd>Thêm chữ</li><li><kbd>P</kbd>Phụ đề tự động</li></ul></details>
   ${S.clips.some(c=>c.sub)?`<h4>Phụ đề</h4><button class="wide" data-act="exportSrt">Tải file phụ đề .srt</button><button class="wide danger" data-act="subClearAll">Xóa toàn bộ phụ đề</button>`:''}
-  <h4>Lưu ý</h4><p class="mut">File của bạn chỉ nằm trong trình duyệt này, không tải lên đâu cả. Tải lại trang sẽ mất dự án, nên hãy xuất video trước khi đóng.</p>`;return}
+  <h4>Lưu ý</h4><p class="mut">${DESK?'Dự án tự lưu trong Tài liệu › Xưởng Video. Video gốc phải giữ nguyên chỗ cũ để mở lại được.':'File của bạn chỉ nằm trong trình duyệt này, không tải lên đâu cả. Tải lại trang sẽ mất dự án, nên hãy xuất video trước khi đóng.'}</p>`;return}
  const isO=c.track==='o';
  let h=`<h3>${isO?'Lớp phủ':TITLE[c.kind]}</h3><p class="mut">Bắt đầu ${fmt(c.start)} · dài ${fmt(c.len)}</p>`;
  if(isO){

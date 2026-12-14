@@ -148,6 +148,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .box h4{margin:16px 0 6px}
 .box select{width:100%;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;font-size:16px}
 #subRun{display:none}#subOv.busy #subRun{display:block}#subOv.busy #subForm{display:none}
+#silBusy{display:none}#silOv.busy #silBusy{display:block}#silOv.busy #silForm{display:none}#silOv.busy #silGo{display:none}
+#silWave{width:100%;height:72px;background:var(--pan2);border-radius:8px;display:block;margin-top:8px}
+.silKey{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin:6px 0}.silKey i{width:12px;height:12px;border-radius:3px;display:inline-block}.silKey .k1{background:var(--kv)}.silKey .k2{background:var(--acc);margin-left:10px}
+.silSum{font-size:14px;margin:6px 0 0;font-weight:500}
 .wide{width:100%;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:calc(clamp(210px,32vh,300px) + 16px);transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:8px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw}
 #toast.show{opacity:1}
@@ -229,6 +233,7 @@ details.keysbox summary{cursor:pointer;color:var(--mut);font-size:13px;margin:16
   <button id="trimL" class="tb" title="Xóa phần trước đầu phát (Q)" data-ic="trimL"><span>Xóa trước</span></button>
   <button id="trimR" class="tb" title="Xóa phần sau đầu phát (W)" data-ic="trimR"><span>Xóa sau</span></button>
   <button id="freeze" class="tb" title="Đóng băng khung hình 2 giây (F)" data-ic="snow"><span>Đóng băng</span></button>
+  <button id="silence" class="tb" title="Tự cắt bỏ những đoạn không có tiếng nói (L)" data-ic="silence"><span>Cắt khoảng lặng</span></button>
   <button id="dup" class="tb" title="Nhân bản đoạn đang chọn (Ctrl+D)" data-ic="copy"><span>Nhân bản</span></button>
   <button id="del" class="tb danger" title="Xóa đoạn đang chọn (Delete)" data-ic="trash"><span>Xóa</span></button>
   <span class="sp"></span>
@@ -268,6 +273,22 @@ details.keysbox summary{cursor:pointer;color:var(--mut);font-size:13px;margin:16
   <p class="mut" id="subTxt"></p>
   <div class="row"><button id="subStop">Dừng</button></div>
  </div>
+</div></div>
+<div class="ov" id="silOv"><div class="box">
+ <h2>Cắt khoảng lặng</h2>
+ <p class="mut">Máy tìm những chỗ không có tiếng nói trong video chính rồi cắt bỏ, các đoạn còn lại tự dồn sát nhau. Chữ, phụ đề và lớp phủ dời theo cho khớp.</p>
+ <div id="silBusy" class="mut">Đang nghe âm thanh trong video…</div>
+ <div id="silForm">
+  <canvas id="silWave" width="840" height="90" aria-label="Biểu đồ âm thanh: phần đỏ sẽ bị cắt"></canvas>
+  <p class="silKey"><i class="k1"></i>Giữ lại <i class="k2"></i>Sẽ cắt bỏ</p>
+  <p id="silSum" class="silSum"></p>
+  <h4>Phạm vi</h4><div class="seg" id="silScope"></div>
+  <label class="lb" for="silMin">Chỉ cắt khoảng lặng dài từ <output id="silMinO"></output></label><input type="range" id="silMin" min="0.2" max="2" step="0.1" value="0.5">
+  <label class="lb" for="silLvl">Mức nhạy <output id="silLvlO"></output></label><input type="range" id="silLvl" min="1" max="5" step="1" value="3">
+  <p class="mut">Nhạy hơn thì cắt cả chỗ có tiếng thở, tiếng ồn nhỏ. Nếu bị mất chữ cuối câu, hãy giảm mức nhạy.</p>
+  <label class="lb" for="silPad">Chừa lại trước và sau lời nói <output id="silPadO"></output></label><input type="range" id="silPad" min="0" max="0.4" step="0.05" value="0.15">
+ </div>
+ <div class="row"><button id="silCancel">Đóng</button><button id="silGo" class="pri">Cắt khoảng lặng</button></div>
 </div></div>
 <div id="toast" role="status"></div>
 <script>
@@ -534,6 +555,7 @@ const IC={
  plus:'<path d="M12 5v14M5 12h14"/>',
  x:'<path d="M6 6l12 12M18 6L6 18"/>',
  tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',
+ silence:'<path d="M3 12h3M18 12h3"/><path d="M7 9v6M17 9v6"/><path d="M10 12h1M13 12h1"/>',
  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'};
 const svg=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const TRKS=[['t','Chữ',['hide','lock']],['o','Lớp phủ',['hide','lock']],['v','Video',['hide','mute','lock']],['a','Âm thanh',['mute','lock']]];
@@ -661,7 +683,7 @@ function renderProps(){
  const c=byId(S.sel);
  if(!c){props.innerHTML=`<h3>Dự án</h3><p class="mut">Chọn một đoạn trên timeline để chỉnh sửa.</p>
   <h4>Khung hình</h4><div class="seg">${Object.keys(SIZES).map(a=>`<button data-asp="${a}" class="${a===S.aspect?'on':''}">${a}<small>${ASPN[a]}</small></button>`).join('')}</div>
-  <details class="keysbox"><summary>Phím tắt</summary><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>Q</kbd>Xóa phần trước đầu phát</li><li><kbd>W</kbd>Xóa phần sau đầu phát</li><li><kbd>F</kbd>Đóng băng khung hình</li><li><kbd>T</kbd>Thêm chữ</li><li><kbd>P</kbd>Phụ đề tự động</li></ul></details>
+  <details class="keysbox"><summary>Phím tắt</summary><ul class="keys"><li><kbd>Space</kbd>Phát / dừng</li><li><kbd>S</kbd>Cắt tại đầu phát</li><li><kbd>Delete</kbd>Xóa đoạn đang chọn</li><li><kbd>Ctrl D</kbd>Nhân bản</li><li><kbd>Ctrl Z</kbd>Hoàn tác</li><li><kbd>← →</kbd>Lùi / tiến 1 khung hình</li><li><kbd>Q</kbd>Xóa phần trước đầu phát</li><li><kbd>W</kbd>Xóa phần sau đầu phát</li><li><kbd>F</kbd>Đóng băng khung hình</li><li><kbd>T</kbd>Thêm chữ</li><li><kbd>P</kbd>Phụ đề tự động</li><li><kbd>L</kbd>Cắt khoảng lặng</li></ul></details>
   ${S.clips.some(c=>c.sub)?`<h4>Phụ đề</h4><button class="wide" data-act="exportSrt">Tải file phụ đề .srt</button><button class="wide danger" data-act="subClearAll">Xóa toàn bộ phụ đề</button>`:''}
   <h4>Lưu ý</h4><p class="mut">${DESK?'Dự án tự lưu trong Tài liệu › Xưởng Video. Video gốc phải giữ nguyên chỗ cũ để mở lại được.':'Dự án tự lưu trong trình duyệt này, trên máy này. File của bạn không tải lên đâu cả. Nếu xóa dữ liệu duyệt web thì dự án sẽ mất, nên hãy xuất video khi làm xong.'}</p>`;return}
  const isO=c.track==='o';
@@ -976,6 +998,106 @@ $('#subGo').addEventListener('click',async()=>{
  for(const l of made)S.clips.push({id:nid(),kind:'text',track:'t',sub:true,start:+l.s.toFixed(2),in:0,len:+(l.e-l.s).toFixed(2),text:l.text,size:subOpt.style==='soft'?4.6:6,color:bb&&subOpt.style!=='hl'?bb.color:'#ffffff',style:subOpt.style,x:.5,y:.78,fade:false,font:bb?bb.font:'bvp',weight:subOpt.style==='soft'?500:800,italic:bb?!!bb.italic:false});
  S.sel=null;renderAll();toast('Đã tạo '+made.length+' dòng phụ đề. Bấm vào từng dòng để sửa chữ sai.');
 });
+/* ---------- cắt khoảng lặng ---------- */
+const WIN=0.02,dbCache=new Map();
+const SIL_K=[0,.12,.2,.3,.42,.55],SIL_N=['','Ít','Hơi ít','Vừa','Nhiều','Rất nhiều'];
+const silOpt={scope:'all',min:.5,lvl:3,pad:.15};let SIL=null;
+async function levels(m){
+ if(dbCache.has(m.id))return dbCache.get(m.id);
+ const a=await pcm16k(m),n=Math.round(WIN*16000),k=Math.floor(a.length/n),db=new Float32Array(k);
+ for(let i=0;i<k;i++){let s=0;for(let j=i*n,e=j+n;j<e;j++)s+=a[j]*a[j];db[i]=10*Math.log10(s/n+1e-10)}
+ const so=[...db].sort((x,y)=>x-y),pc=q=>so[Math.min(so.length-1,Math.floor(q*so.length))]||-100;
+ const r={db,lo:pc(.08),hi:pc(.95)};dbCache.set(m.id,r);return r;
+}
+function silTargets(){const s=byId(S.sel);
+ if(silOpt.scope==='sel'&&s&&s.track==='v'&&s.kind==='video')return[s];
+ return S.clips.filter(c=>c.track==='v'&&c.kind==='video')}
+/* phần cần cắt của một đoạn, tính theo giây trong đoạn (0..len) */
+function silCuts(c,L){
+ if(!L||L.hi-L.lo<8)return[];
+ const thr=Math.max(L.lo+(L.hi-L.lo)*SIL_K[silOpt.lvl],-62),db=L.db,cuts=[];
+ const i0=Math.floor(c.in/WIN),i1=Math.min(db.length,Math.ceil((c.in+c.len)/WIN));
+ let run=-1;
+ for(let i=i0;i<=i1;i++){const quiet=i<i1&&db[i]<thr;
+  if(quiet&&run<0)run=i;
+  if(!quiet&&run>=0){let a=run*WIN-c.in,b=i*WIN-c.in;a=Math.max(0,a);b=Math.min(c.len,b);
+   if(b-a>=silOpt.min){const pa=a<=WIN?0:silOpt.pad,pb=b>=c.len-WIN?0:silOpt.pad;if(b-pb-(a+pa)>.05)cuts.push([a+pa,b-pb])}
+   run=-1}}
+ /* bỏ mẩu lời quá ngắn kẹp giữa hai chỗ cắt */
+ const out=[];for(const k of cuts){const p=out[out.length-1];if(p&&k[0]-p[1]<.12)p[1]=k[1];else out.push(k.slice())}
+ if(out.length&&out[0][0]<.12)out[0][0]=0;if(out.length&&c.len-out[out.length-1][1]<.12)out[out.length-1][1]=c.len;
+ return out;
+}
+function silPlan(){
+ const tg=new Set(silTargets()),vs=S.clips.filter(c=>c.track==='v').sort((a,b)=>a.start-b.start);
+ const pieces=[],map=[];let pos=0,cutTot=0,nCut=0,gap=0,prevEnd=0;
+ for(const c of vs){
+  gap+=Math.max(0,c.start-prevEnd);prevEnd=Math.max(prevEnd,c.start+c.len);
+  const cuts=tg.has(c)&&SIL.lv.get(c.mid)?silCuts(c,SIL.lv.get(c.mid)):[];
+  let a=0;const keep=[];for(const[x,y]of cuts){if(x-a>.05)keep.push([a,x]);a=y;cutTot+=y-x;nCut++}if(c.len-a>.05)keep.push([a,c.len]);
+  keep.forEach(([x,y],i)=>{const lim=c.kind==='video'||c.kind==='audio';
+   pieces.push({src:c,first:i===0,last:i===keep.length-1,n:keep.length,in:c.in+(lim?x:0),len:y-x,start:pos});
+   map.push([c.start+x,c.start+y,pos]);pos+=y-x});
+ }
+ return{pieces,map,cutTot,nCut,gap,newTot:pos,vs};
+}
+/* đổi giờ cũ trên timeline sang giờ mới sau khi cắt */
+function remap(map,t){let last=0;for(const[a,b,n]of map){if(t<a)return n;if(t<=b)return n+(t-a);last=n+(b-a)}return last}
+function silDraw(P){
+ const cv2=$('#silWave'),g=cv2.getContext('2d'),W=cv2.width,H=cv2.height;g.clearRect(0,0,W,H);
+ const tot=P.vs.reduce((m,c)=>Math.max(m,c.start+c.len),0)||1,tg=new Set(silTargets());
+ const cutAt=new Map();for(const c of P.vs)if(tg.has(c))cutAt.set(c,silCuts(c,SIL.lv.get(c.mid)));
+ for(let x=0;x<W;x++){const t=x/W*tot;let c=null;for(const o of P.vs)if(t>=o.start&&t<o.start+o.len)c=o;if(!c)continue;
+  const L=SIL.lv.get(c.mid),lt=t-c.start;let h=.08;
+  if(L){const i=Math.floor((c.in+lt)/WIN),v=L.db[i]??L.lo;h=clamp((v-L.lo)/((L.hi-L.lo)||1),.04,1)}
+  const cut=(cutAt.get(c)||[]).some(([a,b])=>lt>=a&&lt<b);
+  g.fillStyle=cut?'#ff4f6e':tg.has(c)?'#5b9bff':'#3a404b';const bh=Math.max(2,h*(H-10));g.fillRect(x,(H-bh)/2,1,bh)}
+}
+function silRefresh(){
+ $('#silMinO').textContent=String(silOpt.min).replace('.',',')+' giây';$('#silLvlO').textContent=SIL_N[silOpt.lvl];$('#silPadO').textContent=String(silOpt.pad).replace('.',',')+' giây';
+ const P=silPlan();silDraw(P);
+ const f=x=>x.toFixed(1).replace('.',',');
+ let s=P.nCut?`Tìm thấy ${P.nCut} khoảng lặng, cắt bớt ${f(P.cutTot)} giây.`:'Không thấy khoảng lặng nào đủ dài để cắt.';
+ if(P.gap>.05)s+=` Dồn ${f(P.gap)} giây chỗ trống giữa các đoạn.`;
+ if(P.nCut||P.gap>.05)s+=` Video còn ${f(P.newTot)} giây.`;
+ if(SIL.noAudio)s+=` Có ${SIL.noAudio} đoạn không có tiếng nên giữ nguyên.`;
+ $('#silSum').textContent=s;$('#silGo').disabled=!(P.nCut||P.gap>.05);
+}
+async function openSilence(){
+ if(!S.clips.some(c=>c.track==='v'&&c.kind==='video'))return toast('Thêm video có tiếng nói vào timeline trước đã');
+ if(S.tracks.v.lock)return toast('Lớp Video đang khóa. Mở khóa ở đầu dòng timeline trước.');
+ pause();const s=byId(S.sel),hasSel=s&&s.track==='v'&&s.kind==='video';if(!hasSel)silOpt.scope='all';
+ $('#silScope').innerHTML=`<button data-s="all" class="${silOpt.scope==='all'?'on':''}">Mọi đoạn ở Video chính</button>`+(hasSel?`<button data-s="sel" class="${silOpt.scope==='sel'?'on':''}">Chỉ đoạn đang chọn</button>`:'');
+ $('#silMin').value=silOpt.min;$('#silLvl').value=silOpt.lvl;$('#silPad').value=silOpt.pad;
+ const ov=$('#silOv');ov.classList.add('show','busy');
+ const lv=new Map();let noAudio=0;
+ for(const c of S.clips.filter(c=>c.track==='v'&&c.kind==='video')){const m=med(c.mid);if(!m||lv.has(c.mid))continue;
+  try{lv.set(c.mid,await levels(m))}catch(e){lv.set(c.mid,null);noAudio++}}
+ if(!ov.classList.contains('show'))return;
+ SIL={lv,noAudio};ov.classList.remove('busy');silRefresh();
+}
+function applySilence(){
+ const P=silPlan();if(!P.nCut&&P.gap<=.05)return;
+ push();
+ const oldV=new Set(P.vs),fresh=[];
+ for(const p of P.pieces){const n=structuredClone(p.src);if(!p.first||p.n>1)n.id=p.first?p.src.id:nid();
+  n.in=+p.in.toFixed(3);n.len=+p.len.toFixed(3);n.start=+p.start.toFixed(3);if(p.n>1)n.fade=false;fresh.push(n)}
+ const rest=[];
+ for(const c of S.clips){if(oldV.has(c))continue;
+  if(c.track==='a'||locked(c)){rest.push(c);continue}
+  const a=remap(P.map,c.start),b=remap(P.map,c.start+c.len);
+  if(b-a<.15)continue;
+  c.start=+a.toFixed(3);c.len=+(b-a).toFixed(3);rest.push(c)}
+ S.clips=[...fresh,...rest];if(!byId(S.sel))S.sel=null;S.t=Math.min(S.t,total());
+ $('#silOv').classList.remove('show');renderAll();
+ const f=x=>x.toFixed(1).replace('.',',');
+ toast(P.nCut?`Đã cắt ${P.nCut} khoảng lặng (${f(P.cutTot)} giây). Bấm Hoàn tác nếu muốn lấy lại.`:'Đã dồn sát các đoạn video');
+}
+$('#silScope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;silOpt.scope=b.dataset.s;$('#silScope').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));silRefresh()});
+for(const[id,k]of[['silMin','min'],['silLvl','lvl'],['silPad','pad']])$('#'+id).addEventListener('input',e=>{silOpt[k]=+e.target.value;if(SIL)silRefresh()});
+$('#silCancel').addEventListener('click',()=>$('#silOv').classList.remove('show'));
+$('#silGo').addEventListener('click',applySilence);
+$('#silence').addEventListener('click',openSilence);
 function srtTime(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t%1)*1000);const p=(n,k=2)=>String(n).padStart(k,'0');return`${p(h)}:${p(m)}:${p(s)},${p(ms,3)}`}
 function exportSrt(){const subs=S.clips.filter(c=>c.sub).sort((a,b)=>a.start-b.start);if(!subs.length)return toast('Chưa có phụ đề tự động');
  saveFile('phu-de.srt',subs.map((c,i)=>`${i+1}\n${srtTime(c.start)} --> ${srtTime(c.start+c.len)}\n${c.text}\n`).join('\n'))}
@@ -1003,7 +1125,7 @@ addEventListener('keydown',e=>{
  if(mod&&k==='d'){e.preventDefault();dup();return}
  if(mod)return;
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle()}
- else if(k==='s')split();else if(k==='q')trimSide('L');else if(k==='w')trimSide('R');else if(k==='f')freeze();else if(k==='p')openSub();else if(k==='t'){e.preventDefault();addText()}
+ else if(k==='s')split();else if(k==='q')trimSide('L');else if(k==='w')trimSide('R');else if(k==='f')freeze();else if(k==='p')openSub();else if(k==='l')openSilence();else if(k==='t'){e.preventDefault();addText()}
  else if(e.key==='+'||e.key==='=')setZoom(S.pps*1.4,S.t);else if(e.key==='-')setZoom(S.pps/1.4,S.t);else if(e.key==='0')zoomFit()
  else if(e.key==='Delete'||e.key==='Backspace')del();
  else if(e.key==='ArrowLeft'){e.preventDefault();pause();S.t=Math.max(0,S.t-1/30)}
